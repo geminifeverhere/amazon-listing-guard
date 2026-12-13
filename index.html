@@ -1,0 +1,2634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Listing Guard 2026 — 多站点亚马逊 Listing 合规自检工作台</title>
+    <style>
+        /* =========================================================
+           1. DESIGN TOKENS & BASE RESET (100% ZERO EXTERNAL DEPS)
+           ========================================================= */
+        :root {
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans JP", Roboto, Helvetica, Arial, sans-serif;
+            --bg-canvas: #F1F5F9;
+            --bg-card: #FFFFFF;
+            --text-main: #1E293B;
+            --text-muted: #64748B;
+            --border-light: #E2E8F0;
+            --indigo-600: #4F46E5; --indigo-50: #EEF2FF; --indigo-200: #C7D2FE; --indigo-950: #1E1B4B;
+            --amber-500: #F59E0B; --amber-600: #D97706; --amber-50: #FFFBEB; --amber-200: #FDE68A; --amber-950: #451A03;
+            --teal-600: #0D9488; --teal-50: #F0FDFA; --teal-200: #99F6E4; --teal-950: #042F2E;
+            --violet-600: #7C3AED; --violet-50: #F5F3FF; --violet-200: #DDD6FE; --violet-950: #2E1065;
+            --sky-600: #0284C7; --sky-50: #F0F9FF; --sky-200: #BAE6FD; --sky-950: #082F49;
+            --rose-600: #E11D48; --rose-50: #FFF1F2; --rose-200: #FECDD3;
+            --emerald-600: #059669; --emerald-50: #ECFDF5; --emerald-200: #A7F3D0;
+            --purple-600: #9333EA; --purple-50: #FAF5FF; --purple-200: #E9D5FF;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-md: 0 6px 16px -4px rgba(15, 23, 42, 0.12), 0 2px 6px -2px rgba(15, 23, 42, 0.06);
+            --shadow-xl: 0 20px 40px -10px rgba(15, 23, 42, 0.28);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-canvas);
+            background-image: radial-gradient(ellipse 80% 38% at 50% 0%, rgba(79, 70, 229, 0.13), transparent 72%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        button, input, select, textarea { font-family: inherit; }
+        button { cursor: pointer; border: none; background: transparent; }
+        a { text-decoration: none; color: inherit; }
+
+        .hidden { display: none !important; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+        .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+        /* =========================================================
+           2. HEADER & TOOLBAR
+           ========================================================= */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: linear-gradient(90deg, #0F172A 0%, #172554 52%, #1E293B 100%);
+            color: #FFFFFF;
+            box-shadow: var(--shadow-md);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 16px;
+        }
+
+        .header-inner {
+            height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-badge {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #FBBF24 0%, #D97706 100%);
+            color: #0F172A;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            color: #FFFFFF;
+        }
+
+        .brand-pill {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(251, 191, 36, 0.18);
+            color: #FCD34D;
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            flex-shrink: 0;
+        }
+
+        .lang-switcher {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .lang-btn {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 8px;
+            color: rgba(255, 255, 255, 0.78);
+            transition: all 0.18s ease;
+        }
+        .lang-btn:hover { color: #FFFFFF; background: rgba(255, 255, 255, 0.12); }
+        .lang-btn.active {
+            background: #FFFFFF;
+            color: #0F172A;
+            font-weight: 700;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+        }
+
+        /* Toolbar */
+        .toolbar-wrap {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border-light);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+
+        .toolbar-inner {
+            padding: 10px 0;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .market-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .select-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .market-select {
+            appearance: none;
+            -webkit-appearance: none;
+            background: var(--indigo-50);
+            border: 1px solid var(--indigo-200);
+            color: var(--indigo-950);
+            font-size: 12.5px;
+            font-weight: 700;
+            border-radius: 10px;
+            padding: 8px 32px 8px 12px;
+            outline: none;
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .market-select:hover { background: #E0E7FF; }
+        .market-select:focus { border-color: var(--indigo-600); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18); }
+
+        .select-arrow {
+            position: absolute;
+            right: 10px;
+            pointer-events: none;
+            color: var(--indigo-600);
+        }
+
+        .jp-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            background: var(--amber-50);
+            border: 1px solid var(--amber-200);
+            color: #92400E;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .action-pills {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            max-width: 100%;
+        }
+
+        .btn-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: transform 0.12s, background 0.15s, box-shadow 0.15s;
+        }
+        .btn-pill:active { transform: scale(0.98); }
+
+        .btn-demo {
+            background: linear-gradient(90deg, #F59E0B, #EA580C);
+            color: #FFFFFF;
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.28);
+        }
+        .btn-demo:hover { background: linear-gradient(90deg, #D97706, #C2410C); }
+
+        .btn-neutral { background: #F1F5F9; color: #334155; }
+        .btn-neutral:hover { background: #E2E8F0; }
+
+        .btn-indigo { background: var(--indigo-50); color: var(--indigo-600); border: 1px solid var(--indigo-200); }
+        .btn-indigo:hover { background: #E0E7FF; }
+
+        .btn-teal { background: var(--teal-50); color: var(--teal-600); border: 1px solid var(--teal-200); }
+        .btn-teal:hover { background: #CCFBF1; }
+
+        .btn-rose { background: var(--rose-50); color: var(--rose-600); border: 1px solid var(--rose-200); }
+        .btn-rose:hover { background: #FFE4E6; }
+
+        .badge-count {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: var(--indigo-600);
+            color: #FFFFFF;
+        }
+
+        /* =========================================================
+           3. MAIN WORKSPACE & STATUS BANNER
+           ========================================================= */
+        .main-wrap {
+            flex: 1;
+            padding: 20px 0 36px;
+        }
+
+        .status-banner {
+            border-radius: var(--radius-lg);
+            padding: 16px 20px;
+            color: #FFFFFF;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+            transition: background 0.3s ease;
+        }
+        .status-idle { background: linear-gradient(90deg, #334155 0%, #3730A3 100%); }
+        .status-red { background: linear-gradient(90deg, #E11D48 0%, #DC2626 100%); }
+        .status-yellow { background: linear-gradient(90deg, #D97706 0%, #EA580C 100%); }
+        .status-green { background: linear-gradient(90deg, #059669 0%, #0D9488 100%); }
+
+        .status-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .status-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .status-head { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+        .status-sub { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+
+        .status-pills {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .status-chip {
+            padding: 5px 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .status-jump {
+            padding: 5px 11px;
+            border-radius: 8px;
+            background: #FFFFFF;
+            color: #0F172A;
+            font-weight: 800;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+        }
+
+        /* 2-Column Responsive Grid */
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        @media (min-width: 1024px) {
+            .workspace-grid { grid-template-columns: 7fr 5fr; gap: 24px; }
+            .status-jump { display: none; }
+            .diag-aside { position: sticky; top: 76px; }
+        }
+
+        .stack-lg { display: flex; flex-direction: column; gap: 18px; }
+        .stack-md { display: flex; flex-direction: column; gap: 12px; }
+        .stack-sm { display: flex; flex-direction: column; gap: 6px; }
+
+        /* =========================================================
+           4. COLOR-CODED FIELD CARDS
+           ========================================================= */
+        .field-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-light);
+            border-top-width: 4px;
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        .card-indigo { border-top-color: var(--indigo-600); }
+        .card-amber { border-top-color: var(--amber-500); }
+        .card-teal { border-top-color: var(--teal-600); }
+        .card-violet { border-top-color: var(--violet-600); }
+        .card-sky { border-top-color: var(--sky-600); }
+
+        .card-header {
+            padding: 12px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .card-indigo .card-header { background: var(--indigo-50); border-bottom-color: var(--indigo-200); }
+        .card-amber .card-header { background: var(--amber-50); border-bottom-color: var(--amber-200); }
+        .card-teal .card-header { background: var(--teal-50); border-bottom-color: var(--teal-200); }
+        .card-violet .card-header { background: var(--violet-50); border-bottom-color: var(--violet-200); }
+        .card-sky .card-header { background: var(--sky-50); border-bottom-color: var(--sky-200); }
+
+        .card-title-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .step-num {
+            width: 24px;
+            height: 24px;
+            border-radius: 7px;
+            color: #FFFFFF;
+            font-size: 12px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .card-indigo .step-num { background: var(--indigo-600); }
+        .card-amber .step-num { background: var(--amber-500); }
+        .card-teal .step-num { background: var(--teal-600); }
+        .card-violet .step-num { background: var(--violet-600); }
+        .card-sky .step-num { background: var(--sky-600); }
+
+        .card-title { font-size: 14px; font-weight: 800; }
+        .card-indigo .card-title { color: var(--indigo-950); }
+        .card-amber .card-title { color: var(--amber-950); }
+        .card-teal .card-title { color: var(--teal-950); }
+        .card-violet .card-title { color: var(--violet-950); }
+        .card-sky .card-title { color: var(--sky-950); }
+
+        .new-badge {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #F59E0B, #EA580C);
+            color: #FFFFFF;
+        }
+
+        .card-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .counter-badge {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 8px;
+            background: #FFFFFF;
+            border: 1px solid var(--border-light);
+            color: #334155;
+        }
+        .counter-ok { background: #D1FAE5; color: #065F46; border-color: #A7F3D0; }
+        .counter-warn { background: #F59E0B; color: #FFFFFF; border-color: #D97706; }
+        .counter-err { background: #E11D48; color: #FFFFFF; border-color: #BE123C; }
+
+        .btn-mini {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 8px;
+            color: #334155;
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            transition: background 0.15s;
+        }
+        .btn-mini:hover { background: #FFFFFF; color: #0F172A; }
+
+        .btn-mini-danger {
+            background: #FFE4E6;
+            color: #BE123C;
+            border-color: #FECDD3;
+        }
+        .btn-mini-danger:hover { background: #FECDD3; }
+
+        .card-body { padding: 16px; }
+
+        /* Form Inputs */
+        .field-textarea, .field-input, .field-select {
+            width: 100%;
+            border-radius: var(--radius-md);
+            border: 1.5px solid #CBD5E1;
+            background: #F8FAFC;
+            padding: 10px 13px;
+            font-size: 13.5px;
+            color: #0F172A;
+            outline: none;
+            transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+            resize: vertical;
+        }
+        .field-textarea::placeholder, .field-input::placeholder { color: #94A3B8; }
+        .field-textarea:focus, .field-input:focus, .field-select:focus {
+            background: #FFFFFF;
+            border-color: var(--indigo-600);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+        }
+        .border-warn { border-color: #F59E0B !important; }
+        .border-err { border-color: #E11D48 !important; }
+
+        /* Progress Bars */
+        .progress-track {
+            margin-top: 10px;
+            height: 6px;
+            width: 100%;
+            background: #E2E8F0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            transition: width 0.25s ease, background-color 0.25s ease;
+        }
+        .fill-indigo { background: var(--indigo-600); }
+        .fill-amber { background: var(--amber-500); }
+        .fill-teal { background: var(--teal-600); }
+        .fill-violet { background: var(--violet-600); }
+        .fill-sky { background: var(--sky-600); }
+        .fill-emerald { background: var(--emerald-600); }
+        .fill-rose { background: var(--rose-600); }
+
+        /* Inline Alerts & Tips */
+        .inline-alerts { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+        .alert-line { font-size: 12px; line-height: 1.45; }
+        .alert-red { color: #BE123C; font-weight: 600; }
+        .alert-yellow { color: #B45309; font-weight: 500; }
+
+        .callout-box {
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+        .callout-rose { background: var(--rose-50); border: 1px solid var(--rose-200); color: #9F1239; font-weight: 600; }
+        .callout-sky { background: var(--sky-50); border: 1px solid var(--sky-200); color: var(--sky-950); font-weight: 500; display: flex; align-items: center; gap: 8px; }
+        .callout-amber { background: var(--amber-50); border: 1px solid var(--amber-200); color: #92400E; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+        /* Bullet Toolbar & Sub-rows */
+        .bullet-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #F1F5F9;
+        }
+        .smart-hint {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #0F766E;
+            background: var(--teal-50);
+            border: 1px solid var(--teal-200);
+            padding: 4px 10px;
+            border-radius: 8px;
+        }
+
+        .bullet-row-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+        .bullet-label { font-size: 12px; font-weight: 700; color: #115E59; }
+        .bullet-tags { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+        .tag-chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+        .tag-red { background: #FFE4E6; color: #9F1239; }
+        .tag-yellow { background: #FEF3C7; color: #92400E; }
+        .tag-slate { background: #F1F5F9; color: #475569; }
+
+        /* UTF-8 Breakdown */
+        .utf8-row {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .utf8-pill { padding: 3px 8px; border-radius: 6px; }
+        .u-1b { background: #F1F5F9; color: #475569; }
+        .u-2b { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+        .u-3b { background: #FAF5FF; color: #7E22CE; border: 1px solid #E9D5FF; }
+
+        .card-footer-row {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #F1F5F9;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .btn-primary-grad {
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 10px;
+            background: linear-gradient(90deg, #0284C7, #4F46E5);
+            color: #FFFFFF;
+            box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
+            transition: opacity 0.15s;
+        }
+        .btn-primary-grad:hover { opacity: 0.92; }
+
+        /* =========================================================
+           5. DIAGNOSTIC PANEL & BRAND CHIPS
+           ========================================================= */
+        .diag-card {
+            background: #FFFFFF;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        .diag-header {
+            padding: 13px 16px;
+            background: linear-gradient(90deg, #0F172A, #1E293B);
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .diag-title { font-size: 12.5px; font-weight: 800; letter-spacing: 0.03em; display: flex; align-items: center; gap: 6px; }
+        .diag-pills { display: flex; gap: 6px; font-size: 11.5px; font-weight: 800; }
+        .dp-red { background: var(--rose-600); color: #FFFFFF; padding: 2px 8px; border-radius: 6px; }
+        .dp-yel { background: var(--amber-500); color: #FFFFFF; padding: 2px 8px; border-radius: 6px; }
+
+        .diag-list {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 540px;
+            overflow-y: auto;
+        }
+
+        .diag-empty { padding: 36px 16px; text-align: center; }
+        .diag-pass { padding: 32px 16px; text-align: center; border-radius: 12px; background: var(--emerald-50); border: 1px solid var(--emerald-200); }
+
+        .issue-item {
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border-light);
+            border-left-width: 4px;
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .issue-red { background: #FFF1F2; border-color: #FECDD3; border-left-color: #E11D48; }
+        .issue-custom { background: #FAF5FF; border-color: #E9D5FF; border-left-color: #9333EA; }
+        .issue-yellow { background: #FFFBEB; border-color: #FDE68A; border-left-color: #F59E0B; }
+
+        .issue-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .issue-field { font-weight: 800; color: #0F172A; }
+        .issue-term { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; color: #FFFFFF; flex-shrink: 0; }
+        .issue-red .issue-term { background: #E11D48; }
+        .issue-custom .issue-term { background: #9333EA; }
+        .issue-yellow .issue-term { background: #D97706; }
+
+        .issue-reason { font-size: 11.5px; color: #334155; line-height: 1.45; }
+        .issue-sug {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: #D1FAE5;
+            color: #065F46;
+            align-self: flex-start;
+        }
+
+        .brands-card {
+            background: #FFFFFF;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--indigo-200);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+        .brands-head {
+            padding: 11px 16px;
+            background: var(--indigo-50);
+            border-bottom: 1px solid var(--indigo-200);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--indigo-950);
+        }
+        .brands-body { padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+        .brand-chip {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: 9px;
+            background: var(--indigo-50);
+            color: #3730A3;
+            border: 1px solid var(--indigo-200);
+            transition: all 0.15s;
+        }
+        .brand-chip:hover { background: var(--indigo-600); color: #FFFFFF; }
+
+        /* =========================================================
+           6. FOOTER & MODALS
+           ========================================================= */
+        .site-footer {
+            margin-top: auto;
+            background: #0F172A;
+            color: #94A3B8;
+            padding: 18px 0;
+            border-top: 1px solid #1E293B;
+            font-size: 12px;
+        }
+        .footer-inner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-box {
+            background: #FFFFFF;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow-xl);
+            width: 100%;
+            max-width: 540px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .modal-box.modal-sm { max-width: 460px; }
+
+        .modal-head {
+            padding: 14px 18px;
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 14px;
+            font-weight: 800;
+        }
+        .mh-indigo { background: linear-gradient(90deg, #4F46E5, #2563EB); }
+        .mh-rose { background: linear-gradient(90deg, #E11D48, #DB2777); }
+        .mh-teal { background: linear-gradient(90deg, #0D9488, #059669); }
+
+        .modal-close { color: rgba(255,255,255,0.85); font-size: 22px; line-height: 1; padding: 0 4px; }
+        .modal-close:hover { color: #FFFFFF; }
+
+        .modal-body { padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+
+        .tm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        @media (min-width: 520px) { .tm-grid { grid-template-columns: repeat(3, 1fr); } }
+
+        .tm-btn {
+            text-align: left;
+            padding: 9px 10px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border-light);
+            background: #FFFFFF;
+            transition: all 0.15s;
+        }
+        .tm-btn:hover { border-color: #818CF8; background: #F8FAFC; }
+        .tm-btn.active { border-color: var(--indigo-600); background: var(--indigo-50); box-shadow: 0 0 0 2px rgba(79,70,229,0.16); }
+
+        .form-grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+        .form-label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+        .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+
+        .btn-solid-rose { background: var(--rose-600); color: #FFFFFF; font-size: 12.5px; font-weight: 700; padding: 9px 16px; border-radius: 10px; }
+        .btn-solid-rose:hover { background: #BE123C; }
+        .btn-outline { background: #FFFFFF; color: #334155; border: 1px solid #CBD5E1; font-size: 12.5px; font-weight: 600; padding: 9px 14px; border-radius: 10px; }
+        .btn-outline:hover { background: #F8FAFC; }
+
+        /* Stats Bars */
+        .stat-row { display: flex; flex-direction: column; gap: 4px; }
+        .stat-row-top { display: flex; justify-content: space-between; font-size: 12px; }
+        .stat-track { height: 8px; width: 100%; background: #F1F5F9; border-radius: 999px; overflow: hidden; }
+        .stat-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+
+        /* Toast */
+        .toast-wrap {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 60;
+            pointer-events: none;
+        }
+        .toast-msg {
+            background: #0F172A;
+            color: #FFFFFF;
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 10px 18px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.3);
+            animation: toastUp 0.2s ease forwards;
+        }
+        .toast-warn { background: #D97706; }
+
+        @keyframes toastUp {
+            from { transform: translateY(14px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== 1. HEADER ==================== -->
+    <header class="site-header">
+        <div class="container header-inner">
+            <div class="brand">
+                <div class="brand-badge" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                </div>
+                <span class="brand-title truncate">Listing Guard</span>
+                <span class="brand-pill">2026 PRO</span>
+            </div>
+
+            <!-- 4-Language Glassmorphic Switcher -->
+            <div class="lang-switcher" role="group" aria-label="Language">
+                <button type="button" data-lang="zh-CN" class="lang-btn">简</button>
+                <button type="button" data-lang="zh-TW" class="lang-btn">繁</button>
+                <button type="button" data-lang="en" class="lang-btn">EN</button>
+                <button type="button" data-lang="ja" class="lang-btn">日</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 2. MARKETPLACE & ACTIONS TOOLBAR ==================== -->
+    <div class="toolbar-wrap">
+        <div class="container toolbar-inner">
+            <div class="market-group">
+                <div class="select-wrap">
+                    <select id="marketplaceSelect" class="market-select" aria-label="Amazon Marketplace"></select>
+                    <svg class="select-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </div>
+                <label id="jpFashionWrap" class="jp-toggle hidden">
+                    <input id="jpFashionToggle" type="checkbox">
+                    <span data-i18n="jp_fashion_toggle">时尚类目 &lt;250B</span>
+                </label>
+            </div>
+
+            <div class="action-pills">
+                <button id="btnLoadDemo" type="button" class="btn-pill btn-demo">⚡ <span data-i18n="nav_demo">加载测试示例</span></button>
+                <button id="btnClearAll" type="button" class="btn-pill btn-neutral"><span data-i18n="nav_clear">清空</span></button>
+                <button id="btnOpenToolsModal" type="button" class="btn-pill btn-indigo">🔍 <span data-i18n="nav_tools">黑名单与查标</span> <span id="navBlacklistBadge" class="badge-count hidden">0</span></button>
+                <button id="btnOpenStatsModal" type="button" class="btn-pill btn-teal">📊 <span data-i18n="nav_stats">本地自查记录</span></button>
+                <button id="btnOpenReportModal" type="button" class="btn-pill btn-rose">🚨 <span data-i18n="nav_report">上报漏网词 / 提建议</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 3. MAIN WORKSPACE ==================== -->
+    <main class="main-wrap">
+        <div class="container">
+            <!-- Dynamic Traffic-Light Status Bar -->
+            <div id="statusBanner" class="status-banner status-idle">
+                <div class="status-left">
+                    <div id="statusIconWrap" class="status-icon">🛡️</div>
+                    <div style="min-width:0;">
+                        <div id="statusHeadline" class="status-head truncate">Ready</div>
+                        <div id="statusSubline" class="status-sub truncate">100% offline compliance engine</div>
+                    </div>
+                </div>
+                <div class="status-pills">
+                    <span id="pillHighRisk" class="status-chip tabular-nums">0</span>
+                    <span id="pillWarnings" class="status-chip tabular-nums">0</span>
+                    <span id="pillFilled" class="status-chip tabular-nums">0/5</span>
+                    <a href="#diagnosticPanel" class="status-jump"><span data-i18n="view_issues">查看问题</span> ↓</a>
+                </div>
+            </div>
+
+            <div class="workspace-grid">
+                <!-- LEFT: 5 COLOR-CODED FIELD CARDS -->
+                <div class="stack-lg">
+
+                    <!-- 1. Item Name (Indigo) -->
+                    <section class="field-card card-indigo">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <span class="step-num">1</span>
+                                <h2 class="card-title truncate" data-i18n="field_title">商品标题 (Item Name)</h2>
+                            </div>
+                            <div class="card-actions">
+                                <span id="titleCounter" class="counter-badge tabular-nums">0 / 75</span>
+                                <button type="button" data-copy-target="inputTitle" class="btn-mini copy-btn" data-i18n="btn_copy">复制</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <textarea id="inputTitle" rows="2" class="field-textarea"></textarea>
+                            <div class="progress-track"><div id="titleProgress" class="progress-fill fill-indigo"></div></div>
+                            <div id="titleInlineAlerts" class="inline-alerts"></div>
+                        </div>
+                    </section>
+
+                    <!-- 2. Item Highlights (Amber) -->
+                    <section class="field-card card-amber">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <span class="step-num">2</span>
+                                <h2 class="card-title truncate" data-i18n="field_highlights">商品亮点 (Item Highlights)</h2>
+                                <span class="new-badge">2026 NEW</span>
+                            </div>
+                            <div class="card-actions">
+                                <span id="highlightsCounter" class="counter-badge tabular-nums">0 / 125</span>
+                                <button type="button" data-copy-target="inputHighlights" class="btn-mini copy-btn" data-i18n="btn_copy">复制</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div id="error100476Banner" class="callout-box callout-rose hidden"></div>
+                            <textarea id="inputHighlights" rows="2" class="field-textarea"></textarea>
+                            <div class="progress-track"><div id="highlightsProgress" class="progress-fill fill-amber"></div></div>
+                            <div id="highlightsInlineAlerts" class="inline-alerts"></div>
+                        </div>
+                    </section>
+
+                    <!-- 3. Bullet Points (Teal) -->
+                    <section class="field-card card-teal">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <span class="step-num">3</span>
+                                <h2 class="card-title" data-i18n="field_bullets">五点描述 (Bullet Points)</h2>
+                            </div>
+                            <span id="bulletsBytesCounter" class="counter-badge tabular-nums">0 / 1,000 B</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="progress-track" style="margin-top:0; margin-bottom:10px;">
+                                <div id="bulletsBytesProgress" class="progress-fill fill-teal"></div>
+                            </div>
+                            <p id="bulletsBytesWarn" class="alert-line alert-yellow hidden" style="margin-bottom:10px;"></p>
+
+                            <div class="bullet-bar">
+                                <span class="smart-hint" data-i18n="bullets_smart_hint">💡 向 #1 整段粘贴或 Excel 横向复制，自动拆分为 5 条</span>
+                                <div class="card-actions">
+                                    <button id="btnCleanBullets" type="button" class="btn-mini" data-i18n="btn_clean_fmt">清理符号/Emoji</button>
+                                    <button id="btnCopyBulletsLines" type="button" class="btn-mini" data-i18n="btn_copy_all">换行复制</button>
+                                    <button id="btnCopyBulletsExcel" type="button" class="btn-mini" data-i18n="btn_copy_excel">Excel横向</button>
+                                </div>
+                            </div>
+
+                            <div id="bulletOverflowNotice" class="callout-box callout-amber hidden">
+                                <span id="bulletOverflowText"></span>
+                                <button type="button" onclick="document.getElementById('bulletOverflowNotice').classList.add('hidden')" style="font-weight:800;font-size:15px;color:#92400E;">&times;</button>
+                            </div>
+
+                            <div class="stack-md">
+                                <div>
+                                    <div class="bullet-row-head">
+                                        <label for="bullet1" class="bullet-label">Bullet #1</label>
+                                        <div class="card-actions">
+                                            <span id="bulletBadge1" class="counter-badge tabular-nums">0</span>
+                                            <button type="button" data-copy-target="bullet1" class="btn-mini copy-btn" data-i18n="btn_copy">复制</button>
+                                        </div>
+                                    </div>
+                                    <textarea id="bullet1" rows="2" class="field-textarea"></textarea>
+                                    <div id="bulletTags1" class="bullet-tags"></div>
+                                </div>
+                                <div>
+                                    <div class="bullet-row-head">
+                                        <label for="bullet2" class="bullet-label">Bullet #2</label>
+                                        <div class="card-actions">
+                                            <span id="bulletBadge2" class="counter-badge tabular-nums">0</span>
+                                            <button type="button" data-copy-target="bullet2" class="btn-mini copy-btn" data-i18n="btn_copy">复制</button>
+                                        </div>
+                                    </div>
+                                    <textarea id="bullet2" rows="2" class="field-textarea"></textarea>
+                                    <div id="bulletTags2" class="bullet-tags"></div>
+                                </div>
+                                <div>
+                                    <div class="bullet-row-head">
+                                        <label for="bullet3" class="bullet-label">Bullet #3</label>
+                                        <div class="card-actions">
+                                            <span id="bulletBadge3" class="counter-badge tabular-nums">0</span>
+                                            <button type="button" data-copy-target="bullet3" class="btn-mini copy-btn" data-i18n="btn_copy">复制</button>
+                                        </div>
+                                    </div>
+                                    <textarea id="bullet3" rows="2" class="field-textarea"></textarea>
+                                    <div id="bulletTags3" class="bullet-tags"></div>
+                                </div>
+                                <div>
+                                    <div class="bullet-row-head">
+                                        <label for="bullet4" class="bullet-label">Bullet #4</label>
+                                        <div class="card-actions">
+                                            <span id="bulletBadge4" class="counter-badge tabular-nums">0</span>
+                                            <button type="button" data-copy-target="bullet4" class="btn-mini copy-btn" data-i18n="btn_copy">复制</button>
+                                        </div>
+                                    </div>
+                                    <textarea id="bullet4" rows="2" class="field-textarea"></textarea>
+                                    <div id="bulletTags4" class="bullet-tags"></div>
+                                </div>
+                                <div>
+                                    <div class="bullet-row-head">
+                                        <label for="bullet5" class="bullet-label">Bullet #5</label>
+                                        <div class="card-actions">
+                                            <span id="bulletBadge5" class="counter-badge tabular-nums">0</span>
+                                            <button type="button" data-copy-target="bullet5" class="btn-mini copy-btn" data-i18n="btn_copy">复制</button>
+                                        </div>
+                                    </div>
+                                    <textarea id="bullet5" rows="2" class="field-textarea"></textarea>
+                                    <div id="bulletTags5" class="bullet-tags"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 4. Product Description (Violet) -->
+                    <section class="field-card card-violet">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <span class="step-num">4</span>
+                                <h2 class="card-title truncate" data-i18n="field_desc">商品描述 (Product Description)</h2>
+                            </div>
+                            <div class="card-actions">
+                                <span id="descCounter" class="counter-badge tabular-nums">0 / 2,000</span>
+                                <button id="btnStripHtml" type="button" class="btn-mini btn-mini-danger hidden" data-i18n="btn_strip_html">去除 HTML</button>
+                                <button type="button" data-copy-target="inputDescription" class="btn-mini copy-btn" data-i18n="btn_copy">复制</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <textarea id="inputDescription" rows="3" class="field-textarea"></textarea>
+                            <div class="progress-track"><div id="descProgress" class="progress-fill fill-violet"></div></div>
+                            <div id="descInlineAlerts" class="inline-alerts"></div>
+                        </div>
+                    </section>
+
+                    <!-- 5. Backend Search Terms (Sky) -->
+                    <section class="field-card card-sky">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <span class="step-num">5</span>
+                                <h2 class="card-title truncate" data-i18n="field_backend">后台搜索词 (Search Terms)</h2>
+                            </div>
+                            <div class="card-actions">
+                                <span id="backendBytesCounter" class="counter-badge tabular-nums">0 / 249 B</span>
+                                <button type="button" data-copy-target="inputBackend" class="btn-mini copy-btn" data-i18n="btn_copy">复制</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="callout-box callout-sky">
+                                <span>🌐</span>
+                                <span id="marketByteTipText"></span>
+                            </div>
+                            <textarea id="inputBackend" rows="3" class="field-textarea"></textarea>
+                            <div class="progress-track"><div id="backendProgress" class="progress-fill fill-sky"></div></div>
+                            <div class="utf8-row">
+                                <span id="utf8Break1" class="utf8-pill u-1b tabular-nums">1B ASCII: 0</span>
+                                <span id="utf8Break2" class="utf8-pill u-2b tabular-nums">2B Accents: 0</span>
+                                <span id="utf8Break3" class="utf8-pill u-3b tabular-nums">3B+ CJK/Emoji: 0</span>
+                            </div>
+                            <div id="backendInlineAlerts" class="inline-alerts"></div>
+                            <div class="card-footer-row">
+                                <span id="backendSavedMsg" style="font-size:12px;font-weight:700;color:#059669;"></span>
+                                <button id="btnCleanBackend" type="button" class="btn-primary-grad" data-i18n="btn_clean_backend">✨ 一键清洗 &amp; 剔除前台重复词</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- RIGHT: STICKY DIAGNOSTIC PANEL -->
+                <aside id="diagnosticPanel" class="diag-aside stack-lg">
+                    <div class="diag-card">
+                        <div class="diag-header">
+                            <div class="diag-title">🩺 <span data-i18n="diag_title">实时合规诊断报告</span></div>
+                            <div class="diag-pills">
+                                <span id="diagRedPill" class="dp-red tabular-nums">0</span>
+                                <span id="diagYellowPill" class="dp-yel tabular-nums">0</span>
+                            </div>
+                        </div>
+                        <div id="diagnosticList" class="diag-list"></div>
+                    </div>
+
+                    <div id="suspectedBrandsCard" class="brands-card hidden">
+                        <div class="brands-head">
+                            <span data-i18n="suspected_brands_title">疑似品牌词（点击查标或上报）</span>
+                            <button type="button" id="btnOpenToolsFromChips" style="font-size:11.5px;font-weight:700;color:#4F46E5;" data-i18n="open_tm_tools">查标工具 →</button>
+                        </div>
+                        <div id="suspectedBrandsChips" class="brands-body"></div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== 4. FOOTER (ZERO THIRD-PARTY TRACKING) ==================== -->
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div>🔒 <span data-i18n="footer_privacy">100% 零外部依赖 · 纯本地离线运行 · 绝不向任何第三方发送数据</span></div>
+            <div style="display:flex;align-items:center;gap:12px;">
+                <button type="button" id="btnFooterReport" style="color:#CBD5E1;font-weight:600;font-size:12px;" data-i18n="nav_report">上报漏网词 / 提建议</button>
+                <span style="color:#475569;">|</span>
+                <span>MIT Open Source</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL 1: BLACKLIST & OFFICIAL TM LOOKUP ==================== -->
+    <div id="toolsModal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-head mh-indigo">
+                <span data-i18n="modal_tools_title">自定义黑名单 &amp; 官方商标核查</span>
+                <button type="button" data-close-modal="toolsModal" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="stack-sm">
+                    <label for="inputTmQuery" class="form-label" data-i18n="tm_lookup_label">官方商标库快捷核查（高亮当前站点）</label>
+                    <div style="display:flex;gap:8px;">
+                        <input id="inputTmQuery" type="text" class="field-input" style="flex:1;padding:8px 12px;font-size:12.5px;">
+                        <button type="button" id="btnReportFromTm" class="btn-pill btn-rose" data-i18n="btn_report_missed">上报漏网词</button>
+                    </div>
+                    <div id="tmButtonsGrid" class="tm-grid" style="margin-top:6px;"></div>
+                </div>
+
+                <hr style="border:none;border-top:1px solid #E2E8F0;">
+
+                <div class="stack-sm">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <label for="inputCustomBlacklist" class="form-label" style="margin:0;" data-i18n="blacklist_label">我的专属黑名单（自动保存）</label>
+                        <button type="button" id="btnClearBlacklist" style="font-size:12px;color:#64748B;" data-i18n="nav_clear">清空</button>
+                    </div>
+                    <p style="font-size:11.5px;color:#64748B;" data-i18n="blacklist_hint">每行输入一个竞品品牌词或类目高危词，实时生效并保存在本地浏览器。</p>
+                    <textarea id="inputCustomBlacklist" rows="4" class="field-textarea" style="font-size:12.5px;"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: GITHUB ISSUES REPORT ==================== -->
+    <div id="reportModal" class="modal-backdrop hidden">
+        <div class="modal-box modal-sm">
+            <div class="modal-head mh-rose">
+                <span data-i18n="modal_report_title">上报漏网词 / 提建议 (GitHub Issues)</span>
+                <button type="button" data-close-modal="reportModal" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size:12px;color:#475569;line-height:1.5;" data-i18n="fb_intro">本工具无后台服务器，提交后会为您自动生成预填好的 GitHub Issue 页面，或可直接一键复制反馈内容。</p>
+                <form id="reportForm" class="stack-md">
+                    <div>
+                        <label for="fbType" class="form-label" data-i18n="fb_type">反馈类型</label>
+                        <select id="fbType" class="field-select" style="padding:8px 11px;font-size:12.5px;"></select>
+                    </div>
+                    <div class="form-grid-2">
+                        <div>
+                            <label for="fbTerm" class="form-label" data-i18n="fb_term">漏网词 / 建议主题 *</label>
+                            <input id="fbTerm" type="text" required class="field-input" style="padding:8px 11px;font-size:12.5px;">
+                        </div>
+                        <div>
+                            <label for="fbSite" class="form-label" data-i18n="fb_site">站点</label>
+                            <select id="fbSite" class="field-select" style="padding:8px 10px;font-size:12.5px;">
+                                <option value="US">🇺🇸 US</option>
+                                <option value="CA">🇨🇦 CA</option>
+                                <option value="UK">🇬🇧 UK</option>
+                                <option value="DE">🇩🇪 DE</option>
+                                <option value="FR">🇫🇷 FR</option>
+                                <option value="IT">🇮🇹 IT</option>
+                                <option value="ES">🇪🇸 ES</option>
+                                <option value="AU">🇦🇺 AU</option>
+                                <option value="JP">🇯🇵 JP</option>
+                                <option value="IN">🇮🇳 IN</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="fbNotes" class="form-label" data-i18n="fb_notes">补充说明（类目 / 商标号 / 语境）</label>
+                        <textarea id="fbNotes" rows="3" class="field-textarea" style="font-size:12.5px;"></textarea>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" id="btnCopyFeedback" class="btn-outline" data-i18n="btn_copy_fb">复制反馈内容</button>
+                        <button type="submit" class="btn-solid-rose" data-i18n="btn_open_gh">前往 GitHub 提交 →</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: LOCAL-ONLY STATS ==================== -->
+    <div id="statsModal" class="modal-backdrop hidden">
+        <div class="modal-box modal-sm">
+            <div class="modal-head mh-teal">
+                <span data-i18n="modal_stats_title">本地自查记录</span>
+                <button type="button" data-close-modal="statsModal" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="padding:12px;border-radius:10px;background:#F0FDFA;border:1px solid #99F6E4;font-size:12px;color:#115E59;line-height:1.5;">
+                    🔒 <strong data-i18n="stats_local_note">纯本地浏览器统计：仅保存在当前设备的 localStorage 中，绝不上传至任何服务器。</strong>
+                </div>
+                <div id="statsBars" class="stack-md"></div>
+                <div style="display:flex;justify-content:flex-end;padding-top:8px;border-top:1px solid #F1F5F9;">
+                    <button type="button" id="btnResetStats" class="btn-outline" data-i18n="btn_reset_stats">重置本地记录</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-wrap"></div>
+
+    <script>
+        /**
+         * Listing Guard 2026 — 100% Zero-Dependency Open Source Edition
+         * Modify GITHUB_REPO below to point to your own GitHub repository.
+         */
+        const CONFIG = {
+            GITHUB_REPO: "geminifeverhere/amazon-listing-guard"
+        };
+
+        // ==========================================
+        // 1. 10 AMAZON MARKETPLACES
+        // ==========================================
+        const MARKETPLACES = [
+            { id: 'US', flag: '🇺🇸', limit: 249, tmName: 'USPTO (US)', tmUrl: 'https://tmsearch.uspto.gov/',
+              names: { 'zh-CN': '美国站 (US)', 'zh-TW': '美國站 (US)', 'en': 'United States (US)', 'ja': 'アメリカ (US)' },
+              tips: {
+                  'zh-CN': '美国站后台词上限 <250 字节（安全红线 249B），英文/数字占 1 字节。',
+                  'zh-TW': '美國站後台詞上限 <250 位元組（安全紅線 249B），英文/數字佔 1 位元組。',
+                  'en': 'US limit: <250 bytes (249B safe). ASCII letters & numbers = 1 byte each.',
+                  'ja': '米国上限：<250バイト（249B安全）。半角英数字は1バイトです。'
+              }
+            },
+            { id: 'CA', flag: '🇨🇦', limit: 249, tmName: 'CIPO (CA)', tmUrl: 'https://ised-isde.canada.ca/cipo/trademark-search/srch',
+              names: { 'zh-CN': '加拿大站 (CA)', 'zh-TW': '加拿大站 (CA)', 'en': 'Canada (CA)', 'ja': 'カナダ (CA)' },
+              tips: {
+                  'zh-CN': '加拿大站上限 <250 字节（安全 249B）；法语变音符（é/ç）占 2 字节。',
+                  'zh-TW': '加拿大站上限 <250 位元組（安全 249B）；法語變音符（é/ç）佔 2 位元組。',
+                  'en': 'CA limit: <250 bytes (249B safe). French accented chars (é, è, ç) = 2 bytes.',
+                  'ja': 'カナダ上限：<250バイト（249B安全）。フランス語アクセント文字は2バイト。'
+              }
+            },
+            { id: 'UK', flag: '🇬🇧', limit: 249, tmName: 'UK IPO', tmUrl: 'https://trademarks.ipo.gov.uk/ipo-tmtext',
+              names: { 'zh-CN': '英国站 (UK)', 'zh-TW': '英國站 (UK)', 'en': 'United Kingdom (UK)', 'ja': 'イギリス (UK)' },
+              tips: {
+                  'zh-CN': '英国站上限 <250 字节（安全 249B），建议使用英式拼写（colour, organiser）。',
+                  'zh-TW': '英國站上限 <250 位元組（安全 249B），建議使用英式拼寫。',
+                  'en': 'UK limit: <250 bytes (249B safe). Consider UK spelling (colour, organiser).',
+                  'ja': '英国上限：<250バイト（249B安全）。イギリス英語の綴りも有効です。'
+              }
+            },
+            { id: 'DE', flag: '🇩🇪', limit: 249, tmName: 'DPMA / EUIPO', tmUrl: 'https://register.dpma.de/DPMAregister/marke/basis',
+              names: { 'zh-CN': '德国站 (DE)', 'zh-TW': '德國站 (DE)', 'en': 'Germany (DE)', 'ja': 'ドイツ (DE)' },
+              tips: {
+                  'zh-CN': '德国站上限 <250 字节（安全 249B）；德语 ä / ö / ü / ß 每个占 2 字节！',
+                  'zh-TW': '德國站上限 <250 位元組（安全 249B）；德語 ä / ö / ü / ß 每個佔 2 位元組！',
+                  'en': 'DE limit: <250 bytes (249B safe). Umlauts (ä, ö, ü, ß) take 2 bytes each!',
+                  'ja': 'ドイツ上限：<250バイト（249B安全）。ウムラウト（ä/ö/ü/ß）は2バイト！'
+              }
+            },
+            { id: 'FR', flag: '🇫🇷', limit: 249, tmName: 'INPI / EUIPO', tmUrl: 'https://data.inpi.fr/',
+              names: { 'zh-CN': '法国站 (FR)', 'zh-TW': '法國站 (FR)', 'en': 'France (FR)', 'ja': 'フランス (FR)' },
+              tips: {
+                  'zh-CN': '法国站上限 <250 字节（安全 249B）；法语重音字母 é / è / ê / ç 占 2 字节！',
+                  'zh-TW': '法國站上限 <250 位元組（安全 249B）；法語重音字母 é / è / ê / ç 佔 2 位元組！',
+                  'en': 'FR limit: <250 bytes (249B safe). Accented letters (é, è, ê, ç) = 2 bytes.',
+                  'ja': 'フランス上限：<250バイト（249B安全）。アクセント文字は2バイト！'
+              }
+            },
+            { id: 'IT', flag: '🇮🇹', limit: 249, tmName: 'EUIPO (IT)', tmUrl: 'https://euipo.europa.eu/eSearch/',
+              names: { 'zh-CN': '意大利站 (IT)', 'zh-TW': '義大利站 (IT)', 'en': 'Italy (IT)', 'ja': 'イタリア (IT)' },
+              tips: {
+                  'zh-CN': '意大利站上限 <250 字节（安全 249B）；重音字母 à / è / ì / ò / ù 占 2 字节。',
+                  'zh-TW': '義大利站上限 <250 位元組（安全 249B）；重音字母 à / è / ì / ò / ù 佔 2 位元組。',
+                  'en': 'IT limit: <250 bytes (249B safe). Accented vowels take 2 bytes each.',
+                  'ja': 'イタリア上限：<250バイト（249B安全）。アクセント母音は2バイト。'
+              }
+            },
+            { id: 'ES', flag: '🇪🇸', limit: 249, tmName: 'OEPM / EUIPO', tmUrl: 'https://consultas2.oepm.es/LocalizadorWeb/',
+              names: { 'zh-CN': '西班牙站 (ES)', 'zh-TW': '西班牙站 (ES)', 'en': 'Spain (ES)', 'ja': 'スペイン (ES)' },
+              tips: {
+                  'zh-CN': '西班牙站上限 <250 字节（安全 249B）；字母 ñ 及重音符 á / é / í / ó / ú 占 2 字节！',
+                  'zh-TW': '西班牙站上限 <250 位元組（安全 249B）；字母 ñ 及重音符佔 2 位元組！',
+                  'en': 'ES limit: <250 bytes (249B safe). Spanish ñ & accented vowels = 2 bytes.',
+                  'ja': 'スペイン上限：<250バイト（249B安全）。ñやアクセント文字は2バイト！'
+              }
+            },
+            { id: 'AU', flag: '🇦🇺', limit: 249, tmName: 'IP Australia', tmUrl: 'https://search.ipaustralia.gov.au/trademarks/search/quick',
+              names: { 'zh-CN': '澳洲站 (AU)', 'zh-TW': '澳洲站 (AU)', 'en': 'Australia (AU)', 'ja': 'オーストラリア (AU)' },
+              tips: {
+                  'zh-CN': '澳洲站上限 <250 字节（安全 249B），英文/数字占 1 字节。',
+                  'zh-TW': '澳洲站上限 <250 位元組（安全 249B），英文/數字佔 1 位元組。',
+                  'en': 'AU limit: <250 bytes (249B safe). Standard ASCII = 1 byte each.',
+                  'ja': 'オーストラリア上限：<250バイト（249B安全）。半角英数字は1バイト。'
+              }
+            },
+            { id: 'JP', flag: '🇯🇵', limit: 499, tmName: 'J-PlatPat (JP)', tmUrl: 'https://www.j-platpat.inpit.go.jp/',
+              names: { 'zh-CN': '日本站 (JP)', 'zh-TW': '日本站 (JP)', 'en': 'Japan (JP)', 'ja': '日本 (JP)' },
+              tips: {
+                  'zh-CN': '日本站常规上限 <500 字节（安全 499B，日文字符占 3 字节）；时尚类目请勾选上方 <250B。',
+                  'zh-TW': '日本站常規上限 <500 位元組（安全 499B，日文字元佔 3 位元組）；時尚類目請勾選上方 <250B。',
+                  'en': 'JP standard limit: <500 bytes (499B safe ≈ 166 JP chars at 3B each). Toggle Fashion <250B if needed.',
+                  'ja': '日本標準上限：<500バイト（499B安全・全角約166文字）。ファッション等は上の<250BをONに。'
+              }
+            },
+            { id: 'IN', flag: '🇮🇳', limit: 199, tmName: 'IP India', tmUrl: 'https://tmrsearch.ipindia.gov.in/tmrpublicsearch/',
+              names: { 'zh-CN': '印度站 (IN)', 'zh-TW': '印度站 (IN)', 'en': 'India (IN)', 'ja': 'インド (IN)' },
+              tips: {
+                  'zh-CN': '印度站上限更严 <200 字节（安全红线 199B）！印地语天城文字符占 3 字节。',
+                  'zh-TW': '印度站上限更嚴 <200 位元組（安全紅線 199B）！天城文字元佔 3 位元組。',
+                  'en': 'IN strict limit: <200 bytes (199B safe)! Devanagari script chars = 3 bytes.',
+                  'ja': 'インド上限は厳格な<200バイト（199B安全）！デーヴァナーガリー文字は3バイト。'
+              }
+            }
+        ];
+
+        const WIPO_TM = { id: 'WIPO', flag: '🌍', tmName: 'WIPO Global', tmUrl: 'https://branddb.wipo.int/' };
+
+        // ==========================================
+        // 2. 4-LANGUAGE I18N DICTIONARY
+        // ==========================================
+        const I18N = {
+            'zh-CN': {
+                nav_demo: '加载测试示例', nav_clear: '清空', nav_tools: '黑名单与查标', nav_stats: '本地自查记录', nav_report: '上报漏网词 / 提建议',
+                jp_fashion_toggle: '时尚类目 <250B', view_issues: '查看问题',
+                field_title: '商品标题 (Item Name)', field_highlights: '商品亮点 (Item Highlights)', field_bullets: '五点描述 (Bullet Points)',
+                field_desc: '商品描述 (Product Description)', field_backend: '后台搜索词 (Search Terms)',
+                btn_copy: '复制', btn_copy_all: '换行复制', btn_copy_excel: 'Excel横向',
+                btn_clean_fmt: '清理符号/Emoji', btn_strip_html: '去除 HTML', btn_clean_backend: '✨ 一键清洗 & 剔除前台重复词',
+                btn_report_missed: '上报漏网词', btn_reset_stats: '重置本地记录',
+                btn_copy_fb: '复制反馈内容', btn_open_gh: '前往 GitHub 提交 →',
+                bullets_smart_hint: '💡 向 #1 整段粘贴或 Excel 横向复制，自动拆分为 5 条',
+                ph_title: '输入商品标题（2026 新规硬上限 75 字符，建议 ≤74 字符）...',
+                ph_highlights: '用逗号分隔简短短语（如：Food-Grade Silicone, Dishwasher Safe）...',
+                ph_bullet1: '输入第 1 条五点，或直接整段粘贴 5 条文案 / Excel 横向 5 列...',
+                ph_bullet_n: '输入五点描述...',
+                ph_desc: '输入纯文本商品描述（≤2,000 字符，禁止 HTML 标签）...',
+                ph_backend: '输入后台搜索词（全小写、单空格隔开，勿放标点及前台已有词）...',
+                ph_tm: '输入或点击疑似品牌词...',
+                ph_blacklist: '每行一个词，例如：\nAnker\nYeti',
+                ph_fb_term: '例如：冷门品牌名、新违禁词或功能建议',
+                ph_fb_notes: '所属类目、商标号或触发语境...',
+                diag_title: '实时合规诊断报告',
+                diag_empty_t: '等待输入文案', diag_empty_d: '粘贴任意字段开始实时体检，或点击上方「加载测试示例」体验',
+                diag_pass_t: '体检全绿通过', diag_pass_d: '未发现 2026 规则红线或敏感词，可安全复制到亚马逊后台。',
+                status_idle_h: '等待输入文案 · 2026 全字段合规引擎就绪', status_idle_s: '100% 零外部依赖 · 支持 10 大站点与校准后的红线扫描',
+                status_red_h: '拦截警告：发现高危违规项！', status_red_s: '请先处理右侧标红的高危项后再上传至亚马逊后台',
+                status_yel_h: '无高危项，存在语境/格式提醒', status_yel_s: '请确认右侧黄色提醒（如 bamboo/mold 语境或格式细节）',
+                status_grn_h: '体检全绿通过！可安全发布', status_grn_s: '完全符合 2026 亚马逊 Listing 文本规范',
+                pill_red: (n) => `高危 ${n}`, pill_yel: (n) => `提醒 ${n}`, pill_fld: (n) => `已填 ${n}/5`,
+                suspected_brands_title: '疑似品牌词（点击查标或上报）', open_tm_tools: '查标工具 →',
+                footer_privacy: '100% 零外部依赖 · 纯本地离线运行 · 绝不向任何第三方发送数据',
+                modal_tools_title: '自定义黑名单 & 官方商标核查', tm_lookup_label: '官方商标库快捷核查（高亮当前站点）',
+                blacklist_label: '我的专属黑名单（自动保存）', blacklist_hint: '每行输入一个竞品品牌词或类目高危词，实时生效并保存在本地浏览器。',
+                modal_report_title: '上报漏网词 / 提建议 (GitHub Issues)',
+                fb_intro: '本工具无后台服务器，提交后会为您自动打开预填好的 GitHub Issue 页面，或可直接点击“复制反馈内容”。',
+                fb_type: '反馈类型', fb_term: '漏网词 / 建议主题 *', fb_site: '站点', fb_notes: '补充说明（类目 / 商标号 / 语境）',
+                fb_types: ['漏网侵权品牌词 (Trademark)', 'EPA / FDA / 环保违禁词', '误报校准建议 (False Positive)', '新功能建议'],
+                modal_stats_title: '本地自查记录',
+                stats_local_note: '纯本地浏览器统计：仅保存在当前设备的 localStorage 中，绝不上传至任何服务器。',
+                err_100476: 'Error 100476 联动阻断：标题超 75 字符将导致商品亮点无法保存或展示，请先精简标题。',
+                msg_title_over: '超出 2026 新规 75 字符上限，触发 Error 100476 且面临 AI 重写风险。',
+                sug_title_over: '精简至 74 字符以内（品牌 + 核心大词 + 1个关键属性）。',
+                msg_title_75: '已达 75 字符临界值，建议 ≤74 字符更稳妥。',
+                msg_title_sym: '包含标题禁用符号：', sug_del_sym: '直接删除上述禁用符号。',
+                msg_title_dup: '同一实词重复超 2 次：', sug_title_dup: '删去多余重复词，保留差异化卖点。',
+                msg_title_caps: '含非白名单全大写词（建议改为首字母大写）：',
+                msg_hl_over: (n) => `超出 125 字符上限（超标 +${n}）。`, sug_hl_over: '精简至 120 字符以内，用逗号分隔简短短语。',
+                msg_hl_fmt: '建议用逗号分隔简短短语，避免写成多句完整长句。',
+                msg_hl_dup: '与标题重复的实词：', sug_hl_dup: '替换为差异化材质、场景或规格词。',
+                msg_bullet_500: (n) => `超出 500 字符后台上限（+${n}），上传会失败。`,
+                msg_bullet_255: '超出 255 字符规范，存在折叠或 AI 重写风险。',
+                msg_bullet_short: '少于 10 字符，内容过短。',
+                msg_bullet_bytes: '五点总计超出 1,000 字节核心索引窗口，靠后关键词可能不被收录。',
+                msg_bullet_emoji: '含 Emoji 表情（五点禁用）。', msg_bullet_sym: '含禁用特殊符号：',
+                msg_bullet_overflow: (n) => `多出 ${n} 段内容已合并保留在第 5 条末尾，未丢失文案。`,
+                msg_desc_over: (n) => `超出 2,000 字符上限（+${n}）。`,
+                msg_desc_html: (n) => `检测到 ${n} 处 HTML 标签，商品描述仅支持纯文本。`,
+                msg_backend_over: (b, l) => `超出当前站点字节上限（${b}/${l} B），超 1 字节可能导致整栏失效！`,
+                msg_backend_punc: '含标点符号，建议仅用单个空格隔开以节省字节。',
+                msg_backend_dup: (n, list) => `含 ${n} 个前台已有词（如 ${list}），建议一键去重。`,
+                msg_saved_bytes: (n) => `本次清洗节省了 ${n} 字节`,
+                sug_prefix: '建议：',
+                toast_copied: '已复制到剪贴板', toast_empty: '内容为空', toast_split: (n) => `已自动拆分并填入 ${n} 条五点`,
+                toast_cleaned_fmt: '已清理五点中的 Emoji、禁用符与句尾标点', toast_stripped_html: '已移除全部 HTML 标签',
+                toast_demo: '已加载测试示例（含真实违规与白名单防误报演示）', toast_cleared: '已清空全部字段',
+                toast_tm_copy: (w, n) => `已复制 "${w}"，正在打开 ${n}`, toast_tm_open: (n) => `正在打开 ${n}`,
+                toast_gh_open: '正在打开 GitHub Issues 预填页面...', toast_stats_reset: '已重置本地自查记录',
+                ctx_bamboo_name: '材质语境提醒 (Bamboo)',
+                ctx_bamboo_reason: 'FTC 纺织品法案仅限制竹纤维纺织品（毛巾/床品/衣物）直接称 "bamboo"；若为实木竹制品（如菜板、收纳架）可安全忽略。',
+                ctx_bamboo_sug: '纺织品类请改写为 "rayon derived from bamboo" 或 "viscose from bamboo"',
+                ctx_mold_name: '语境提醒 (Mold)',
+                ctx_mold_reason: '检测到独立的 "mold"：若指“模具”属安全用法；若涉及“防霉/除霉”则会触发 EPA 农药审核。',
+                ctx_mold_sug: '如为模具，建议写明具体词组如 "silicone mold" / "baking mold" 避免误判',
+                rules: {
+                    epa: { name: 'EPA 农药/抗菌防霉词', reason: '易触发 EPA 农药审核导致链接下架。', sug: 'easy to clean / hygienic design / durable surface' },
+                    fda: { name: 'FDA 医疗/疾病宣称', reason: '未经审批的医疗功效宣称属高危违规。', sug: 'comfortable support / daily relaxation' },
+                    eco: { name: '未认证环保/安全宣称', reason: '需官方认证背书，禁止绝对化安全宣称。', sug: 'BPA-free / reusable / food-grade' },
+                    promo: { name: '促销/售后承诺话术', reason: '详情页禁止出现价格、免邮、时效促销或退款承诺。', sug: '删除促销催单与退款承诺，专注产品参数' },
+                    contact: { name: '联系方式/站外引流', reason: '严禁出现邮箱、网址、电话或社媒账号。', sug: '彻底删除所有联系方式与域名' },
+                    cross_promo: { name: '跨 ASIN / 交叉推广', reason: '禁止在详情页推广其他 ASIN 或引流至店铺。', sug: '删除其他 ASIN 编码及交叉引流语句' },
+                    review_manip: { name: '诱导好评/操纵评论', reason: '违反评论政策，索要好评或拦截差评极易封号。', sug: '删除所有提及 5 星、好评、礼品卡的语句' },
+                    disparage: { name: '贬低竞品/绝对化比较', reason: '违反卖家行为准则，禁止拉踩其他卖家。', sug: '删除拉踩表达，改为客观展示自家参数' },
+                    trademark: { name: '高频易侵权商标词', reason: '受保护的知名商标或专利材质词，易遭 IP 投诉。', sug: 'Teflon→nonstick / Velcro→hook and loop' },
+                    custom: { name: '自定义黑名单命中', reason: '命中您在专属黑名单中设置的词汇。', sug: '核实并删除该词' }
+                },
+                stat_labels: {
+                    title_over_75: '75 字符标题超限', epa: 'EPA 农药/抗菌防霉', fda: 'FDA 医疗宣称',
+                    eco: '未认证环保/安全', promo: '促销/售后承诺', contact: '联系方式/引流',
+                    cross_promo: '跨 ASIN 推广', review_manip: '诱导好评/控评', disparage: '贬低竞品',
+                    trademark: '高频商标词', format_length: '格式/语境提醒'
+                }
+            },
+            'zh-TW': {
+                nav_demo: '載入測試範例', nav_clear: '清空', nav_tools: '黑名單與查標', nav_stats: '本地自查紀錄', nav_report: '回報漏網詞 / 提建議',
+                jp_fashion_toggle: '時尚類目 <250B', view_issues: '查看問題',
+                field_title: '商品名稱 (Item Name)', field_highlights: '商品重點 (Item Highlights)', field_bullets: '商品要點 (Bullet Points)',
+                field_desc: '產品描述 (Product Description)', field_backend: '搜尋字詞 (Search Terms)',
+                btn_copy: '複製', btn_copy_all: '換行複製', btn_copy_excel: 'Excel橫向',
+                btn_clean_fmt: '清理符號/Emoji', btn_strip_html: '移除 HTML', btn_clean_backend: '✨ 一鍵清洗 & 剔除前台重複詞',
+                btn_report_missed: '回報漏網詞', btn_reset_stats: '重設本地紀錄',
+                btn_copy_fb: '複製回饋內容', btn_open_gh: '前往 GitHub 提交 →',
+                bullets_smart_hint: '💡 向 #1 整段貼上或 Excel 橫向複製，自動拆分為 5 條',
+                ph_title: '輸入商品名稱（2026 新規硬上限 75 字元，建議 ≤74 字元）...',
+                ph_highlights: '以逗號分隔簡短短語（如：Food-Grade Silicone, Dishwasher Safe）...',
+                ph_bullet1: '輸入第 1 條要點，或直接整段貼上 5 條文案 / Excel 橫向 5 欄...',
+                ph_bullet_n: '輸入商品要點...',
+                ph_desc: '輸入純文字產品描述（≤2,000 字元，禁止 HTML 標籤）...',
+                ph_backend: '輸入後台搜尋字詞（全小寫、單空格隔開，勿放標點及前台已有詞）...',
+                ph_tm: '輸入或點擊疑似品牌詞...',
+                ph_blacklist: '每行一個詞，例如：\nAnker\nYeti',
+                ph_fb_term: '例如：冷門品牌名、新違禁詞或功能建議',
+                ph_fb_notes: '所屬類目、商標號或觸發語境...',
+                diag_title: '即時合規診斷報告',
+                diag_empty_t: '等待輸入文案', diag_empty_d: '貼上任意欄位開始即時健檢，或點擊上方「載入測試範例」體驗',
+                diag_pass_t: '健檢全綠通過', diag_pass_d: '未發現 2026 規則紅線或敏感詞，可安全複製至賣家後台。',
+                status_idle_h: '等待輸入文案 · 2026 全欄位合規引擎就緒', status_idle_s: '100% 零外部依賴 · 支援 10 大站點與校準後的紅線掃描',
+                status_red_h: '攔截警告：發現高危違規項！', status_red_s: '請先處理右側標紅的高危項後再上傳至亞馬遜後台',
+                status_yel_h: '無高危項，存在語境/格式提醒', status_yel_s: '請確認右側黃色提醒（如 bamboo/mold 語境或格式細節）',
+                status_grn_h: '健檢全綠通過！可安全發佈', status_grn_s: '完全符合 2026 亞馬遜 Listing 文字規範',
+                pill_red: (n) => `高危 ${n}`, pill_yel: (n) => `提醒 ${n}`, pill_fld: (n) => `已填 ${n}/5`,
+                suspected_brands_title: '疑似品牌詞（點擊查標或回報）', open_tm_tools: '查標工具 →',
+                footer_privacy: '100% 零外部依賴 · 純本地離線運行 · 絕不向任何第三方傳送資料',
+                modal_tools_title: '自訂黑名單 & 官方商標核查', tm_lookup_label: '官方商標庫快捷核查（高亮當前站點）',
+                blacklist_label: '我的專屬黑名單（自動儲存）', blacklist_hint: '每行輸入一個競品品牌詞或類目高危詞，即時生效並儲存在本地瀏覽器。',
+                modal_report_title: '回報漏網詞 / 提建議 (GitHub Issues)',
+                fb_intro: '本工具無後台伺服器，提交後會為您自動開啟預填好的 GitHub Issue 頁面，或可直接點擊「複製回饋內容」。',
+                fb_type: '回報類型', fb_term: '漏網詞 / 建議主題 *', fb_site: '站點', fb_notes: '補充說明（類目 / 商標號 / 語境）',
+                fb_types: ['漏網侵權品牌詞 (Trademark)', 'EPA / FDA / 環保違禁詞', '誤報校準建議 (False Positive)', '新功能建議'],
+                modal_stats_title: '本地自查紀錄',
+                stats_local_note: '純本地瀏覽器統計：僅儲存在目前裝置的 localStorage 中，絕不上傳至任何伺服器。',
+                err_100476: 'Error 100476 聯動阻斷：商品名稱超 75 字元將導致商品重點無法儲存或顯示，請先精簡標題。',
+                msg_title_over: '超出 2026 新規 75 字元上限，觸發 Error 100476 且面臨 AI 重寫風險。',
+                sug_title_over: '精簡至 74 字元以內（品牌 + 核心大詞 + 1個關鍵屬性）。',
+                msg_title_75: '已達 75 字元臨界值，建議 ≤74 字元更穩妥。',
+                msg_title_sym: '包含標題禁用符號：', sug_del_sym: '直接刪除上述禁用符號。',
+                msg_title_dup: '同一實詞重複超 2 次：', sug_title_dup: '刪去多餘重複詞，保留差異化賣點。',
+                msg_title_caps: '含非白名單全大寫詞（建議改為首字母大寫）：',
+                msg_hl_over: (n) => `超出 125 字元上限（超標 +${n}）。`, sug_hl_over: '精簡至 120 字元以內，以逗號分隔簡短短語。',
+                msg_hl_fmt: '建議以逗號分隔簡短短語，避免寫成多句完整長句。',
+                msg_hl_dup: '與商品名稱重複的實詞：', sug_hl_dup: '替換為差異化材質、場景或規格詞。',
+                msg_bullet_500: (n) => `超出 500 字元後台上限（+${n}），上傳將失敗。`,
+                msg_bullet_255: '超出 255 字元規範，存在折疊或 AI 重寫風險。',
+                msg_bullet_short: '少於 10 字元，內容過短。',
+                msg_bullet_bytes: '五點總計超出 1,000 位元組核心索引視窗，靠後關鍵字可能不被收錄。',
+                msg_bullet_emoji: '含 Emoji 表情（要點禁用）。', msg_bullet_sym: '含禁用特殊符號：',
+                msg_bullet_overflow: (n) => `多出 ${n} 段內容已合併保留在第 5 條末尾，未遺失文案。`,
+                msg_desc_over: (n) => `超出 2,000 字元上限（+${n}）。`,
+                msg_desc_html: (n) => `偵測到 ${n} 處 HTML 標籤，產品描述僅支援純文字。`,
+                msg_backend_over: (b, l) => `超出當前站點位元組上限（${b}/${l} B），超 1 位元組可能導致整欄失效！`,
+                msg_backend_punc: '含標點符號，建議僅用單個空格隔開以節省位元組。',
+                msg_backend_dup: (n, list) => `含 ${n} 個前台已有詞（如 ${list}），建議一鍵去重。`,
+                msg_saved_bytes: (n) => `本次清洗節省了 ${n} 位元組`,
+                sug_prefix: '建議：',
+                toast_copied: '已複製到剪貼簿', toast_empty: '內容為空', toast_split: (n) => `已自動拆分並填入 ${n} 條商品要點`,
+                toast_cleaned_fmt: '已清理要點中的 Emoji、禁用符與句尾標點', toast_stripped_html: '已移除全部 HTML 標籤',
+                toast_demo: '已載入測試範例', toast_cleared: '已清空全部欄位',
+                toast_tm_copy: (w, n) => `已複製 "${w}"，正在開啟 ${n}`, toast_tm_open: (n) => `正在開啟 ${n}`,
+                toast_gh_open: '正在開啟 GitHub Issues 預填頁面...', toast_stats_reset: '已重設本地自查紀錄',
+                ctx_bamboo_name: '材質語境提醒 (Bamboo)',
+                ctx_bamboo_reason: 'FTC 紡織品法案僅限制竹纖維紡織品（毛巾/床品/衣物）直接稱 "bamboo"；若為實木竹製品可安全忽略。',
+                ctx_bamboo_sug: '紡織品類請改寫為 "rayon derived from bamboo" 或 "viscose from bamboo"',
+                ctx_mold_name: '語境提醒 (Mold)',
+                ctx_mold_reason: '偵測到獨立的 "mold"：若指「模具」屬安全用法；若涉及「防霉/除霉」則會觸發 EPA 農藥審核。',
+                ctx_mold_sug: '如為模具，建議寫明具體詞組如 "silicone mold" / "baking mold"',
+                rules: {
+                    epa: { name: 'EPA 農藥/抗菌防霉詞', reason: '易觸發 EPA 農藥審核導致下架。', sug: 'easy to clean / hygienic design / durable surface' },
+                    fda: { name: 'FDA 醫療/疾病宣稱', reason: '未經審批的醫療功效宣稱屬高危違規。', sug: 'comfortable support / daily relaxation' },
+                    eco: { name: '未認證環保/安全宣稱', reason: '需官方認證背書，禁止絕對化安全宣稱。', sug: 'BPA-free / reusable / food-grade' },
+                    promo: { name: '促銷/售後承諾話術', reason: '詳情頁禁止出現價格、免運、時效促銷或退款承諾。', sug: '刪除促銷催單與退款承諾，專注產品參數' },
+                    contact: { name: '聯絡方式/站外引流', reason: '嚴禁出現電郵、網址、電話或社群帳號。', sug: '徹底刪除所有聯絡方式與網域' },
+                    cross_promo: { name: '跨 ASIN / 交叉推廣', reason: '禁止在詳情頁推廣其他 ASIN 或引流至店鋪。', sug: '刪除其他 ASIN 編碼及交叉引流語句' },
+                    review_manip: { name: '誘導好評/操縱評論', reason: '違反評論政策，索要好評或攔截負評極易封號。', sug: '刪除所有提及 5 星、好評、禮品卡的語句' },
+                    disparage: { name: '貶低競品/絕對化比較', reason: '違反賣家行為準則，禁止拉踩其他賣家。', sug: '刪除拉踩表達，改為客觀展示自家參數' },
+                    trademark: { name: '高頻易侵權商標詞', reason: '受保護的知名商標或專利材質詞，易遭 IP 投訴。', sug: 'Teflon→nonstick / Velcro→hook and loop' },
+                    custom: { name: '自訂黑名單命中', reason: '命中您在專屬黑名單中設定的詞彙。', sug: '核實並刪除該詞' }
+                },
+                stat_labels: {
+                    title_over_75: '75 字元標題超限', epa: 'EPA 農藥/抗菌防霉', fda: 'FDA 醫療宣稱',
+                    eco: '未認證環保/安全', promo: '促銷/售後承諾', contact: '聯絡方式/引流',
+                    cross_promo: '跨 ASIN 推廣', review_manip: '誘導好評/控評', disparage: '貶低競品',
+                    trademark: '高頻商標詞', format_length: '格式/語境提醒'
+                }
+            },
+            'en': {
+                nav_demo: 'Load Sample', nav_clear: 'Clear', nav_tools: 'Blacklist & TM', nav_stats: 'Local Stats', nav_report: 'Report / Suggest',
+                jp_fashion_toggle: 'Fashion <250B', view_issues: 'Issues',
+                field_title: 'Item Name (Title)', field_highlights: 'Item Highlights', field_bullets: 'Bullet Points',
+                field_desc: 'Product Description', field_backend: 'Backend Search Terms',
+                btn_copy: 'Copy', btn_copy_all: 'Copy Lines', btn_copy_excel: 'Excel Tab',
+                btn_clean_fmt: 'Clean Symbols', btn_strip_html: 'Strip HTML', btn_clean_backend: '✨ Clean & Deduplicate',
+                btn_report_missed: 'Report Missed', btn_reset_stats: 'Reset Local Stats',
+                btn_copy_fb: 'Copy Report', btn_open_gh: 'Open GitHub Issue →',
+                bullets_smart_hint: '💡 Paste multi-line or Excel row into #1 to auto-split into 5 bullets',
+                ph_title: 'Enter Item Name (2026 hard limit: 75 chars, ≤74 recommended)...',
+                ph_highlights: 'Comma-separated short phrases (e.g., Food-Grade Silicone, Dishwasher Safe)...',
+                ph_bullet1: 'Enter Bullet #1, or paste all 5 bullets / Excel row to auto-split...',
+                ph_bullet_n: 'Enter bullet point...',
+                ph_desc: 'Enter plain-text product description (≤2,000 chars, no HTML)...',
+                ph_backend: 'Enter generic keywords (lowercase, single spaces, no punctuation or frontend duplicates)...',
+                ph_tm: 'Type or click a suspected brand term...',
+                ph_blacklist: 'One term per line, e.g.:\nAnker\nYeti',
+                ph_fb_term: 'e.g., Niche brand name, restricted phrase, or feature idea',
+                ph_fb_notes: 'Category, trademark number, or context...',
+                diag_title: 'Live Compliance Report',
+                diag_empty_t: 'Ready to Scan', diag_empty_d: 'Paste any listing field or click "Load Sample" above to test.',
+                diag_pass_t: 'All Clear!', diag_pass_d: 'No 2026 policy red flags or formatting issues detected.',
+                status_idle_h: 'Ready · 2026 Full-Field Compliance Engine', status_idle_s: '100% Zero-Dependency Offline · 10 Marketplaces & Calibrated Rules',
+                status_red_h: 'Blocked: High-Risk Violations Found!', status_red_s: 'Resolve the red high-risk items before uploading to Seller Central',
+                status_yel_h: 'No High-Risk Items, Context/Format Reminders', status_yel_s: 'Review the yellow reminders (e.g. bamboo/mold context or formatting)',
+                status_grn_h: 'All Clear! Safe to Publish', status_grn_s: 'Fully compliant with 2026 Amazon Listing guidelines',
+                pill_red: (n) => `High Risk ${n}`, pill_yel: (n) => `Remind ${n}`, pill_fld: (n) => `Fields ${n}/5`,
+                suspected_brands_title: 'Suspected Brands (Click to Check TM)', open_tm_tools: 'TM Tools →',
+                footer_privacy: '100% Zero External Dependencies · Offline Local Check · Zero Data Sent',
+                modal_tools_title: 'Custom Blacklist & Official TM Lookup', tm_lookup_label: 'Official Trademark Databases (Active Country Highlighted)',
+                blacklist_label: 'My Custom Blacklist (Auto-Saved)', blacklist_hint: 'One competitor brand or restricted term per line. Saved locally in your browser.',
+                modal_report_title: 'Report Missing Word / Suggest (GitHub)',
+                fb_intro: 'This tool has no backend server. Submitting opens a pre-filled GitHub Issue, or you can copy the formatted report.',
+                fb_type: 'Category', fb_term: 'Missing Word / Subject *', fb_site: 'Market', fb_notes: 'Notes (Category / TM # / Context)',
+                fb_types: ['Missing Trademark / Brand', 'EPA / FDA / Eco Restricted', 'False Positive Calibration', 'Feature Suggestion'],
+                modal_stats_title: 'Local Check History',
+                stats_local_note: 'Local-only browser statistics: stored strictly in your device localStorage, never uploaded.',
+                err_100476: 'Error 100476 Linkage: Item Name exceeds 75 chars, blocking Item Highlights from saving or displaying.',
+                msg_title_over: 'Exceeds 2026 75-char hard limit (triggers Error 100476 & AI rewrite risk).',
+                sug_title_over: 'Trim to ≤74 chars (Brand + Core Keyword + 1 Key Attribute).',
+                msg_title_75: 'At 75-char edge; ≤74 chars is safer.',
+                msg_title_sym: 'Forbidden title symbols: ', sug_del_sym: 'Remove the forbidden symbols.',
+                msg_title_dup: 'Word repeated >2 times: ', sug_title_dup: 'Remove duplicate words.',
+                msg_title_caps: 'Non-whitelisted ALL CAPS words (use Title Case): ',
+                msg_hl_over: (n) => `Exceeds 125-char limit (+${n}).`, sug_hl_over: 'Trim to ≤120 chars using comma-separated short phrases.',
+                msg_hl_fmt: 'Use comma-separated short phrases instead of full sentences.',
+                msg_hl_dup: 'Duplicates from Item Name: ', sug_hl_dup: 'Replace with unique materials, specs, or use cases.',
+                msg_bullet_500: (n) => `Exceeds 500-char limit (+${n}); upload will fail.`,
+                msg_bullet_255: 'Exceeds 255-char guideline (truncation / AI rewrite risk).',
+                msg_bullet_short: 'Under 10 chars (too short).',
+                msg_bullet_bytes: 'Combined bullets exceed 1,000-byte core index window.',
+                msg_bullet_emoji: 'Contains Emoji (prohibited in bullets).', msg_bullet_sym: 'Forbidden symbols: ',
+                msg_bullet_overflow: (n) => `${n} extra line(s) merged into Bullet #5 so nothing was lost.`,
+                msg_desc_over: (n) => `Exceeds 2,000-char limit (+${n}).`,
+                msg_desc_html: (n) => `${n} raw HTML tag(s) detected. Plain text only.`,
+                msg_backend_over: (b, l) => `Exceeds marketplace byte limit (${b}/${l} B) — entire field may fail to index!`,
+                msg_backend_punc: 'Punctuation detected; use single spaces only to save bytes.',
+                msg_backend_dup: (n, list) => `${n} word(s) already in frontend (e.g. ${list}). Click Clean.`,
+                msg_saved_bytes: (n) => `Saved ${n} bytes`,
+                sug_prefix: 'Tip: ',
+                toast_copied: 'Copied to clipboard', toast_empty: 'Nothing to copy', toast_split: (n) => `Auto-split into ${n} bullets`,
+                toast_cleaned_fmt: 'Cleaned emojis, forbidden symbols & trailing punctuation', toast_stripped_html: 'Stripped all HTML tags',
+                toast_demo: 'Sample loaded (includes violations & calibrated non-false-positives)', toast_cleared: 'All fields cleared',
+                toast_tm_copy: (w, n) => `Copied "${w}" — opening ${n}`, toast_tm_open: (n) => `Opening ${n}`,
+                toast_gh_open: 'Opening pre-filled GitHub Issue...', toast_stats_reset: 'Local stats reset',
+                ctx_bamboo_name: 'Material Context Reminder (Bamboo)',
+                ctx_bamboo_reason: 'FTC Textile Act applies to bamboo textiles (sheets/towels/apparel). Solid/non-textile bamboo products (e.g. cutting boards) can safely ignore.',
+                ctx_bamboo_sug: 'For textiles, use "rayon/viscose derived from bamboo"',
+                ctx_mold_name: 'Context Reminder (Mold)',
+                ctx_mold_reason: 'Standalone "mold" detected: safe if referring to casting/baking molds, but anti-mold/fungus claims trigger EPA review.',
+                ctx_mold_sug: 'Use explicit phrases like "silicone mold" or "baking mold" if applicable',
+                rules: {
+                    epa: { name: 'EPA / Pesticide Claim', reason: 'Triggers EPA pesticide review & listing suppression.', sug: 'easy to clean / hygienic design / durable surface' },
+                    fda: { name: 'FDA / Medical Claim', reason: 'Unapproved medical or disease claims are strictly prohibited.', sug: 'comfortable support / daily relaxation' },
+                    eco: { name: 'Unverified Eco / Safety', reason: 'Requires FTC certification; absolute safety claims prohibited.', sug: 'BPA-free / reusable / food-grade' },
+                    promo: { name: 'Promo / Warranty Claim', reason: 'Prices, free shipping, promos & refund guarantees are forbidden.', sug: 'Remove promo/refund text; focus on specs' },
+                    contact: { name: 'Contact / Off-Amazon', reason: 'Emails, URLs, phones, and social handles are strictly forbidden.', sug: 'Remove all off-Amazon contact info and links' },
+                    cross_promo: { name: 'Cross-ASIN / Promo', reason: 'Cross-promoting other ASINs or store links is prohibited.', sug: 'Remove other ASINs and cross-promo phrases' },
+                    review_manip: { name: 'Review Manipulation', reason: 'Violates Amazon Review Policy; high account suspension risk.', sug: 'Remove any mention of 5-star reviews or gift cards' },
+                    disparage: { name: 'Competitor Disparagement', reason: 'Violates Seller Code of Conduct.', sug: 'Focus objectively on your own product specs' },
+                    trademark: { name: 'Common Trademarked Term', reason: 'Protected brand or patented material; high IP complaint risk.', sug: 'Teflon→nonstick / Velcro→hook and loop' },
+                    custom: { name: 'Custom Blacklist Hit', reason: 'Matched a term in your personal blacklist.', sug: 'Verify and remove this term' }
+                },
+                stat_labels: {
+                    title_over_75: 'Title > 75 Chars', epa: 'EPA / Pesticide', fda: 'FDA / Medical',
+                    eco: 'Eco / Safety', promo: 'Promo / Warranty', contact: 'Contact / URL',
+                    cross_promo: 'Cross-ASIN', review_manip: 'Review Manip.', disparage: 'Disparagement',
+                    trademark: 'Trademark', format_length: 'Format / Context'
+                }
+            },
+            'ja': {
+                nav_demo: 'サンプル読込', nav_clear: 'クリア', nav_tools: 'NGワード・商標', nav_stats: 'ローカル履歴', nav_report: '未検出を報告',
+                jp_fashion_toggle: 'ファッション <250B', view_issues: '詳細へ',
+                field_title: '商品名 (Item Name)', field_highlights: '商品の特徴 (Highlights)', field_bullets: '箇条書き (Bullet Points)',
+                field_desc: '商品説明 (Description)', field_backend: '検索キーワード (Search Terms)',
+                btn_copy: 'コピー', btn_copy_all: '一括コピー', btn_copy_excel: 'Excel横貼付',
+                btn_clean_fmt: '記号・絵文字除去', btn_strip_html: 'HTML除去', btn_clean_backend: '✨ 自動クリーニング＆重複削除',
+                btn_report_missed: '未検出を報告', btn_reset_stats: '履歴をリセット',
+                btn_copy_fb: '内容をコピー', btn_open_gh: 'GitHub Issue を開く →',
+                bullets_smart_hint: '💡 #1に複数行やExcel横列を貼り付けると自動で5つに分割されます',
+                ph_title: '商品名を入力（2026年新ルール上限75文字、74文字以下推奨）...',
+                ph_highlights: 'カンマ区切りの短いフレーズ（例：食品グレードシリコン, 食洗機対応）...',
+                ph_bullet1: '箇条書き#1を入力、または5行まとめて貼り付けて自動分割...',
+                ph_bullet_n: '箇条書きを入力...',
+                ph_desc: 'プレーンテキストの商品説明（2,000文字以内、HTMLタグ禁止）...',
+                ph_backend: '検索キーワード（小文字・半角スペース区切り、句読点や重複語なし）...',
+                ph_tm: '疑わしいブランド名を入力またはクリック...',
+                ph_blacklist: '1行に1ワード入力（例：\nAnker\nYeti）',
+                ph_fb_term: '例：マイナーな商標名や新NGワード',
+                ph_fb_notes: 'カテゴリー、商標登録番号など...',
+                diag_title: 'リアルタイム診断レポート',
+                diag_empty_t: '入力待ち', diag_empty_d: 'テキストを貼り付けるか、上の「サンプル読込」でお試しください。',
+                diag_pass_t: 'チェック完了・問題なし', diag_pass_d: '2026年規約違反やNGワードは検出されませんでした。',
+                status_idle_h: '入力待ち · 2026年全項目コンプライアンス診断', status_idle_s: '完全オフライン・10カ国のバイト上限と誤検知対策済みルール',
+                status_red_h: '警告：高リスクの規約違反を検出！', status_red_s: 'セラーセントラル登録前に赤色の高リスク項目を修正してください',
+                status_yel_h: '高リスクなし・文脈/書式の確認あり', status_yel_s: '右側の黄色リマインダー（bamboo/mold文脈や書式）を確認してください',
+                status_grn_h: 'オールクリア！安全に出品可能', status_grn_s: '2026年Amazonガイドラインに完全準拠しています',
+                pill_red: (n) => `高リスク ${n}`, pill_yel: (n) => `確認 ${n}`, pill_fld: (n) => `入力 ${n}/5`,
+                suspected_brands_title: '商標の疑いがある語（クリックで調査）', open_tm_tools: '商標調査 →',
+                footer_privacy: '100% 外部依存なし · 完全ローカル処理 · 第三者へのデータ送信ゼロ',
+                modal_tools_title: '独自NGリスト & 公式商標検索', tm_lookup_label: '公式商標データベース（選択中の国をハイライト）',
+                blacklist_label: 'マイNGワードリスト（自動保存）', blacklist_hint: '競合ブランド名や独自NGワードを1行ずつ入力。ブラウザに保存されます。',
+                modal_report_title: '未検出ワード報告 / 提案 (GitHub)',
+                fb_intro: 'バックエンド不要のため、送信すると入力済みの GitHub Issue ページが開きます。コピーも可能です。',
+                fb_type: '種別', fb_term: 'ワード / 提案テーマ *', fb_site: '国', fb_notes: '補足（カテゴリー・商標番号など）',
+                fb_types: ['未検出の商標・ブランド', 'EPA / 薬機法 / 環境NGワード', '誤検知の調整提案', '機能リクエスト'],
+                modal_stats_title: 'ローカル自査履歴',
+                stats_local_note: 'ローカル専用統計：お使いのブラウザ（localStorage）にのみ保存され、外部送信されません。',
+                err_100476: 'Error 100476 連動警告：商品名が75文字を超えると「商品の特徴」が保存・表示されません。',
+                msg_title_over: '2026年上限75文字を超過（Error 100476・AI自動書き換え対象）。',
+                sug_title_over: '74文字以内に短縮してください。',
+                msg_title_75: '75文字ギリギリです。74文字以下が安全です。',
+                msg_title_sym: '商品名禁止記号：', sug_del_sym: '上記の禁止記号を削除してください。',
+                msg_title_dup: '同一単語が3回以上重複：', sug_title_dup: '重複語を削除してください。',
+                msg_title_caps: 'ホワイトリスト外の全大文字語あり：',
+                msg_hl_over: (n) => `125文字上限を超過（+${n}）。`, sug_hl_over: '120文字以内の短いフレーズに調整してください。',
+                msg_hl_fmt: '長文ではなくカンマ区切りの短いフレーズが推奨されます。',
+                msg_hl_dup: '商品名との重複語：', sug_hl_dup: '別の素材・用途ワードに置き換えてください。',
+                msg_bullet_500: (n) => `500文字上限超過（+${n}）。登録エラーになります。`,
+                msg_bullet_255: '255文字推奨ラインを超過（省略・AI書き換えリスク）。',
+                msg_bullet_short: '10文字未満です。',
+                msg_bullet_bytes: '箇条書き合計が1,000バイトを超過。後半の語が検索対象外になる恐れがあります。',
+                msg_bullet_emoji: '絵文字は禁止されています。', msg_bullet_sym: '禁止記号あり：',
+                msg_bullet_overflow: (n) => `超過した${n}行は#5の末尾に結合しました。`,
+                msg_desc_over: (n) => `2,000文字上限超過（+${n}）。`,
+                msg_desc_html: (n) => `HTMLタグを${n}箇所検出。プレーンテキストのみ許可。`,
+                msg_backend_over: (b, l) => `バイト上限超過（${b}/${l} B）！1バイト超過で全体が無効化される恐れがあります。`,
+                msg_backend_punc: '句読点を検出。バイト節約のためスペース区切りのみ推奨。',
+                msg_backend_dup: (n, list) => `表面項目と${n}語重複（例：${list}）。自動重複削除を推奨。`,
+                msg_saved_bytes: (n) => `${n} バイト節約しました`,
+                sug_prefix: '推奨：',
+                toast_copied: 'コピーしました', toast_empty: '内容が空です', toast_split: (n) => `${n}件の箇条書きに自動分割しました`,
+                toast_cleaned_fmt: '絵文字・禁止記号・末尾句読点を除去しました', toast_stripped_html: 'HTMLタグをすべて除去しました',
+                toast_demo: 'サンプルを読み込みました', toast_cleared: 'すべてクリアしました',
+                toast_tm_copy: (w, n) => `"${w}" をコピーして ${n} を開きます`, toast_tm_open: (n) => `${n} を開きます`,
+                toast_gh_open: 'GitHub Issue ページを開いています...', toast_stats_reset: 'ローカル履歴をリセットしました',
+                ctx_bamboo_name: '素材文脈リマインダー (Bamboo)',
+                ctx_bamboo_reason: 'FTC繊維法は竹繊維の衣類・タオル等に適用されます。竹製のまな板やラック等の非繊維製品は問題ありません。',
+                ctx_bamboo_sug: '繊維製品の場合は "rayon/viscose derived from bamboo" と表記してください',
+                ctx_mold_name: '文脈リマインダー (Mold)',
+                ctx_mold_reason: '単独の "mold" を検出：型（モールド）の意味なら安全ですが、防カビ表現はEPA審査対象になります。',
+                ctx_mold_sug: '型の場合は "silicone mold" / "baking mold" 等と明記すると安全です',
+                rules: {
+                    epa: { name: 'EPA・殺菌/防カビ表現', reason: '農薬・殺菌審査により出品停止となるリスクがあります。', sug: 'easy to clean / hygienic design' },
+                    fda: { name: 'FDA・医療/薬機法表現', reason: '未承認の医療・治療効果の標榜は厳禁です。', sug: 'comfortable support / daily relaxation' },
+                    eco: { name: '未認証エコ・絶対安全表現', reason: '公的認証のない環境主張や絶対表現は禁止です。', sug: 'BPA-free / reusable / food-grade' },
+                    promo: { name: '販促・返金保証表現', reason: '価格・送料無料・期間限定・返金保証の記載は禁止です。', sug: '販促語を削除し製品仕様に絞ってください' },
+                    contact: { name: '連絡先・外部誘導', reason: 'メール・URL・電話番号・SNS記載は厳禁です。', sug: 'すべての連絡先・URLを削除してください' },
+                    cross_promo: { name: '他ASIN・クロス販促', reason: '他ASINや自社ストアへの誘導は規約違反です。', sug: '他ASINコードや誘導文を削除してください' },
+                    review_manip: { name: 'レビュー誘導・操作', reason: '高評価依頼やギフト券提供はアカウント停止対象です。', sug: '星5やレビュー依頼に関する文言を削除' },
+                    disparage: { name: '他社誹謗中傷・最上級', reason: '他セラーを貶める表現は行動規範違反です。', sug: '客観的な自社製品スペックのみ記載' },
+                    trademark: { name: '有名商標・登録素材', reason: '知的財産権侵害の申立てリスクが高い語です。', sug: 'Teflon→nonstick / Velcro→hook and loop' },
+                    custom: { name: '独自NGリスト検出', reason: 'マイNGワードリストに一致しました。', sug: '確認のうえ削除してください' }
+                },
+                stat_labels: {
+                    title_over_75: '商品名75文字超過', epa: 'EPA/抗菌・防カビ', fda: 'FDA/医療表現',
+                    eco: '未認証エコ/安全', promo: '販促/保証表現', contact: '連絡先/URL',
+                    cross_promo: '他ASIN誘導', review_manip: 'レビュー操作', disparage: '他社誹謗中傷',
+                    trademark: '有名商標', format_length: '書式・文脈確認'
+                }
+            }
+        };
+
+        // ==========================================
+        // 3. CALIBRATED RULES & WHITELISTS
+        // ==========================================
+        const STOP_WORDS = new Set(['a','an','the','and','or','for','with','in','on','of','to','by','at','from','as','is','are']);
+        const FORBIDDEN_TITLE_SYMBOLS = ['!', '$', '?', '_', '{', '}', '^', '¬', '¦'];
+        const FORBIDDEN_BULLET_SYMBOLS = ['™', '®', '©', '€', '£', '¥', '~'];
+
+        // Standard acronyms whitelist (never flagged as ALL CAPS shouting)
+        const ALL_CAPS_WHITELIST = new Set([
+            'LED','USB','USBC','HDMI','BBQ','UV','HD','3D','4K','5G','WIFI','GPS','LCD','OLED','DIY','SUV','RV','AC','DC',
+            'IP65','IP67','IP68','BPA','PTFE','PA66','PVC','ABS','TPE','TPU','EVA','HEPA','RGB','NFC','PC','TV','DVD','CD',
+            'MP3','FM','AM','US','UK','EU','AU','JP','CA','XS','XL','XXL','XXXL','SPF','UPF','RPM','PSI','BTU','CFM','AWG',
+            'CNC','COB','SMD','CRI','PD','QC','AUX','SSD','HDD','RAM','CPU','GPU','DPI','FPS','HDR','TWS','ANC','SOS','OEM','ODM'
+        ]);
+
+        // Context-aware Mold Whitelist & Redlist
+        const MOLD_WHITELIST_RX = /\b(?:silicone|cake|baking|ice|resin|soap|candy|chocolate|candle|casting|craft|muffin|cookie|concrete|clay|fondant|egg|burger|popsicle|jelly)\s+molds?\b/gi;
+        const MOLD_RED_RX = /\b(?:anti-mold|mold-resistant|mold\s+resistant|prevents?\s+mold|removes?\s+mold|mold-free|mold\s+free|kills?\s+mold|mildew)\b/gi;
+
+        const STORAGE_LANG = 'lg2026_oss_lang';
+        const STORAGE_MARKET = 'lg2026_oss_market';
+        const STORAGE_BLACKLIST = 'lg2026_oss_blacklist';
+        const STORAGE_STATS = 'lg2026_oss_stats';
+
+        const RULE_GROUPS = [
+            { id: 'epa', terms: ['antibacterial','antimicrobial','antifungal','kills germs','kills bacteria','pesticide','disinfect','sanitize','repels insects','mosquito repellent'] },
+            { id: 'fda', terms: ['fda approved','cure','treat','heal','prevent disease','anti-inflammatory','cancer','diabetes','arthritis','medical grade','clinically proven'] },
+            { id: 'eco', terms: ['eco-friendly','biodegradable','compostable','non-toxic','100% safe','chemical free','zero waste'] },
+            { id: 'promo', terms: ['best seller','bestseller','free shipping','100% money back','unconditional guarantee','lifetime warranty','buy now','order today','limited time','discount','on sale','lowest price','cheapest','christmas sale','black friday'] },
+            { id: 'contact', terms: ['whatsapp','instagram','facebook','tiktok','wechat','visit our website','official site','qr code'],
+              regexes: [
+                  /\b[a-zA-Z0-9._%+-]+(?:\s*@\s*|\s*\[at\]\s*)[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/gi,
+                  /(?:https?:\/\/|www\.)[^\s]+|\b[a-zA-Z0-9-]+\.(?:com|net|org|cn|io|co)\b/gi,
+                  /(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\b1-800\b|\b\d{3})[\s.-]\d{3}[\s.-]\d{4}\b|\+86[\s-]?\d{10,11}/g
+              ]
+            },
+            { id: 'cross_promo', terms: ['search asin','check our other','visit our store','buy together with','also available in our shop'],
+              regexes: [/\bB0[A-Z0-9]{8}\b/g]
+            },
+            { id: 'review_manip', terms: ['5-star','five star','positive review','good review','leave us a review','rate us','gift card','free gift for review','contact us before leaving','if you are dissatisfied','change your review','remove negative'] },
+            { id: 'disparage', terms: ['unlike other sellers','other cheap','cheap imitations','fake sellers','inferior quality','better than other brands',"don't buy from",'beware of','#1','no.1','best on amazon','only one on the market'] },
+            { id: 'trademark', terms: ['teflon','kevlar','velcro','polaroid','onesie','frisbee','lycra','gore-tex','pyrex','thermos','kleenex','band-aid','bubble wrap','popsicle','scotch','bear paws','wolverine'] }
+        ];
+
+        const STAT_BAR_COLORS = ['#4F46E5','#E11D48','#F59E0B','#0D9488','#7C3AED','#0284C7','#DB2777','#EA580C','#059669','#9333EA','#64748B'];
+
+        let currentLang = 'zh-CN';
+        let currentMarketId = 'US';
+        let lastStatsSnapshot = {};
+
+        const $ = (id) => document.getElementById(id);
+        const el = {
+            marketSelect: $('marketplaceSelect'), jpFashionWrap: $('jpFashionWrap'), jpFashionToggle: $('jpFashionToggle'),
+            marketByteTipText: $('marketByteTipText'),
+            statusBanner: $('statusBanner'), statusIcon: $('statusIconWrap'), statusHead: $('statusHeadline'), statusSub: $('statusSubline'),
+            pillRed: $('pillHighRisk'), pillYel: $('pillWarnings'), pillFld: $('pillFilled'),
+            title: $('inputTitle'), titleCounter: $('titleCounter'), titleProgress: $('titleProgress'), titleAlerts: $('titleInlineAlerts'),
+            hl: $('inputHighlights'), hlCounter: $('highlightsCounter'), hlProgress: $('highlightsProgress'), hlAlerts: $('highlightsInlineAlerts'),
+            err100476: $('error100476Banner'),
+            bullets: [1,2,3,4,5].map(i => $(`bullet${i}`)),
+            bulletBadges: [1,2,3,4,5].map(i => $(`bulletBadge${i}`)),
+            bulletTags: [1,2,3,4,5].map(i => $(`bulletTags${i}`)),
+            bulletsBytesCounter: $('bulletsBytesCounter'), bulletsBytesProgress: $('bulletsBytesProgress'), bulletsBytesWarn: $('bulletsBytesWarn'),
+            bulletOverflowNotice: $('bulletOverflowNotice'), bulletOverflowText: $('bulletOverflowText'),
+            desc: $('inputDescription'), descCounter: $('descCounter'), descProgress: $('descProgress'), descAlerts: $('descInlineAlerts'), btnStripHtml: $('btnStripHtml'),
+            backend: $('inputBackend'), backendCounter: $('backendBytesCounter'), backendProgress: $('backendProgress'), backendAlerts: $('backendInlineAlerts'), backendSavedMsg: $('backendSavedMsg'),
+            utf8Break1: $('utf8Break1'), utf8Break2: $('utf8Break2'), utf8Break3: $('utf8Break3'),
+            diagRed: $('diagRedPill'), diagYellow: $('diagYellowPill'), diagList: $('diagnosticList'),
+            brandsCard: $('suspectedBrandsCard'), brandsChips: $('suspectedBrandsChips'),
+            navBlacklistBadge: $('navBlacklistBadge'),
+            inputCustomBlacklist: $('inputCustomBlacklist'), inputTmQuery: $('inputTmQuery'), tmButtonsGrid: $('tmButtonsGrid'),
+            fbType: $('fbType'), fbTerm: $('fbTerm'), fbSite: $('fbSite'), fbNotes: $('fbNotes'),
+            statsBars: $('statsBars'), toast: $('toastContainer')
+        };
+
+        // ==========================================
+        // 4. HELPERS
+        // ==========================================
+        const t = () => I18N[currentLang] || I18N['en'];
+        function getMarket() { return MARKETPLACES.find(m => m.id === currentMarketId) || MARKETPLACES[0]; }
+        function getActiveByteLimit() {
+            const m = getMarket();
+            return (m.id === 'JP' && el.jpFashionToggle.checked) ? 249 : m.limit;
+        }
+
+        function detectInitialLang() {
+            try {
+                const saved = localStorage.getItem(STORAGE_LANG);
+                if (saved && I18N[saved]) return saved;
+            } catch (e) {}
+            const nav = (navigator.language || 'zh-CN').toLowerCase();
+            if (nav.startsWith('zh-tw') || nav.startsWith('zh-hk') || nav.startsWith('zh-mo') || nav.includes('hant')) return 'zh-TW';
+            if (nav.startsWith('ja')) return 'ja';
+            if (nav.startsWith('en')) return 'en';
+            return 'zh-CN';
+        }
+
+        function renderMarketplaceOptions() {
+            el.marketSelect.innerHTML = MARKETPLACES.map(m => {
+                const lim = (m.id === 'JP' && el.jpFashionToggle.checked) ? 249 : m.limit;
+                return `<option value="${m.id}">${m.flag} ${m.names[currentLang]} · ${lim}B</option>`;
+            }).join('');
+            el.marketSelect.value = currentMarketId;
+            el.jpFashionWrap.classList.toggle('hidden', currentMarketId !== 'JP');
+            el.marketByteTipText.textContent = getMarket().tips[currentLang];
+            renderTmButtons();
+        }
+
+        function renderTmButtons() {
+            const list = [...MARKETPLACES, WIPO_TM];
+            el.tmButtonsGrid.innerHTML = list.map(m => {
+                const isActive = m.id === currentMarketId;
+                return `
+                    <button type="button" data-tm-url="${m.tmUrl}" data-tm-name="${m.tmName}" class="tm-btn ${isActive ? 'active' : ''}">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+                            <span style="font-size:12px;font-weight:800;color:${isActive ? '#312E81' : '#1E293B'};">${m.flag} ${m.id}</span>
+                            ${isActive ? '<span style="width:7px;height:7px;border-radius:99px;background:#4F46E5;"></span>' : ''}
+                        </div>
+                        <div class="truncate" style="font-size:10.5px;color:${isActive ? '#4338CA' : '#64748B'};margin-top:2px;">${m.tmName}</div>
+                    </button>`;
+            }).join('');
+        }
+
+        function setLanguage(lang) {
+            if (!I18N[lang]) return;
+            currentLang = lang;
+            document.documentElement.lang = lang;
+            try { localStorage.setItem(STORAGE_LANG, lang); } catch (e) {}
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.lang === lang);
+            });
+
+            const dict = t();
+            document.querySelectorAll('[data-i18n]').forEach(node => {
+                const key = node.dataset.i18n;
+                if (typeof dict[key] === 'string') node.textContent = dict[key];
+            });
+
+            el.title.placeholder = dict.ph_title;
+            el.hl.placeholder = dict.ph_highlights;
+            el.bullets[0].placeholder = dict.ph_bullet1;
+            for (let i = 1; i < 5; i++) el.bullets[i].placeholder = dict.ph_bullet_n;
+            el.desc.placeholder = dict.ph_desc;
+            el.backend.placeholder = dict.ph_backend;
+            el.inputTmQuery.placeholder = dict.ph_tm;
+            el.inputCustomBlacklist.placeholder = dict.ph_blacklist;
+            el.fbTerm.placeholder = dict.ph_fb_term;
+            el.fbNotes.placeholder = dict.ph_fb_notes;
+
+            const prevIdx = el.fbType.selectedIndex >= 0 ? el.fbType.selectedIndex : 0;
+            el.fbType.innerHTML = dict.fb_types.map(lbl => `<option value="${escapeHtml(lbl)}">${escapeHtml(lbl)}</option>`).join('');
+            el.fbType.selectedIndex = Math.min(prevIdx, dict.fb_types.length - 1);
+
+            renderMarketplaceOptions();
+            runAnalysis();
+            renderStatsModal();
+        }
+
+        function getUtf8Bytes(str) { return str ? new TextEncoder().encode(str).length : 0; }
+        function getUtf8Breakdown(str) {
+            let b1 = 0, b2 = 0, b3 = 0;
+            for (const ch of str) {
+                const bytes = new TextEncoder().encode(ch).length;
+                if (bytes === 1) b1++; else if (bytes === 2) b2++; else b3++;
+            }
+            return { b1, b2, b3 };
+        }
+        function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+        function escapeRegex(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+        function hasEmoji(s) { return /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u.test(s); }
+        function extractWords(txt) { return (txt ? (txt.toLowerCase().match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) || []) : []).filter(w => w.length > 1 && !STOP_WORDS.has(w)); }
+        function singular(w) {
+            if (w.length <= 3) return w;
+            if (w.endsWith('ies')) return w.slice(0,-3) + 'y';
+            if (w.endsWith('es') && !w.endsWith('oes')) return w.slice(0,-2);
+            if (w.endsWith('s') && !w.endsWith('ss')) return w.slice(0,-1);
+            return w;
+        }
+
+        /**
+         * Calibrated All-Caps Detector:
+         * Ignores standard acronyms in ALL_CAPS_WHITELIST and alphanumeric model numbers (e.g., SM-S918U, HL-L2350DW).
+         * Only flags genuine shouting pure-uppercase words >= 4 letters.
+         */
+        function findShoutingAllCaps(text) {
+            const tokens = text.match(/\b[A-Za-z0-9-]+\b/g) || [];
+            const flagged = new Set();
+            tokens.forEach(tok => {
+                // Skip alphanumeric model numbers (contains digits) or hyphenated model codes
+                if (/\d/.test(tok) || tok.includes('-')) return;
+                // Only flag pure uppercase words >= 4 letters
+                if (/^[A-Z]{4,}$/.test(tok) && !ALL_CAPS_WHITELIST.has(tok)) {
+                    flagged.add(tok);
+                }
+            });
+            return [...flagged];
+        }
+
+        function showToast(msg, isWarn = false) {
+            const div = document.createElement('div');
+            div.className = `toast-msg ${isWarn ? 'toast-warn' : ''}`;
+            div.textContent = msg;
+            el.toast.innerHTML = '';
+            el.toast.appendChild(div);
+            setTimeout(() => { div.style.opacity = '0'; div.style.transition = 'opacity 0.2s'; setTimeout(() => div.remove(), 200); }, 2400);
+        }
+
+        function copyText(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+            document.body.appendChild(ta); ta.focus(); ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        function getBlacklist() {
+            return el.inputCustomBlacklist.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        }
+
+        // ==========================================
+        // 5. BULLET SMART PASTE AUTO-SPLIT
+        // ==========================================
+        function handleSmartSplit(raw) {
+            if (!raw || !raw.trim()) return false;
+            let parts = [];
+            if (raw.includes('\t')) parts = raw.split(/\t+/);
+            else if (/\r?\n/.test(raw)) parts = raw.split(/\r?\n/);
+            else return false;
+
+            const cleaned = parts.map(l => l.trim()).filter(Boolean)
+                .map(l => l.replace(/^(?:[•·▪▫●○◆◇►▶✔✅✓\-*]+|\[\d+\]|\(?\d+[.)、])\s*/, '').trim())
+                .filter(Boolean);
+
+            if (cleaned.length <= 1) return false;
+
+            if (cleaned.length > 5) {
+                for (let i = 0; i < 4; i++) el.bullets[i].value = cleaned[i];
+                el.bullets[4].value = cleaned.slice(4).join(' ; ');
+                el.bulletOverflowText.textContent = t().msg_bullet_overflow(cleaned.length - 5);
+                el.bulletOverflowNotice.classList.remove('hidden');
+            } else {
+                el.bulletOverflowNotice.classList.add('hidden');
+                for (let i = 0; i < 5; i++) el.bullets[i].value = cleaned[i] || '';
+            }
+            runAnalysis();
+            showToast(t().toast_split(Math.min(cleaned.length, 5)));
+            return true;
+        }
+
+        // ==========================================
+        // 6. CORE CALIBRATED ANALYSIS ENGINE
+        // ==========================================
+        function runAnalysis() {
+            const dict = t();
+            const titleVal = el.title.value;
+            const hlVal = el.hl.value;
+            const bulletVals = el.bullets.map(b => b.value);
+            const descVal = el.desc.value;
+            const backendVal = el.backend.value;
+            const backendLimit = getActiveByteLimit();
+
+            const red = [];
+            const yellow = [];
+            const hits = {};
+            const incHit = (k) => { hits[k] = (hits[k] || 0) + 1; };
+
+            const filled = [titleVal.trim(), hlVal.trim(), bulletVals.some(b => b.trim()), descVal.trim(), backendVal.trim()].filter(Boolean).length;
+
+            // --- 1. Item Name ---
+            const tLen = titleVal.length;
+            el.titleCounter.textContent = `${tLen} / 75`;
+            el.titleProgress.style.width = `${Math.min((tLen / 75) * 100, 100)}%`;
+            const tAlerts = [];
+
+            if (tLen === 0) {
+                el.titleCounter.className = 'counter-badge tabular-nums';
+                el.titleProgress.className = 'progress-fill fill-indigo';
+            } else if (tLen > 75) {
+                el.titleCounter.className = 'counter-badge counter-err tabular-nums';
+                el.titleProgress.className = 'progress-fill fill-rose';
+                tAlerts.push({ lv: 'red', text: dict.msg_title_over });
+                red.push({ field: dict.field_title, term: `${tLen}/75`, reason: dict.msg_title_over, sug: dict.sug_title_over });
+                incHit('title_over_75');
+            } else if (tLen === 75) {
+                el.titleCounter.className = 'counter-badge counter-warn tabular-nums';
+                el.titleProgress.className = 'progress-fill fill-amber';
+                tAlerts.push({ lv: 'yellow', text: dict.msg_title_75 });
+            } else {
+                el.titleCounter.className = 'counter-badge counter-ok tabular-nums';
+                el.titleProgress.className = 'progress-fill fill-emerald';
+            }
+
+            const badTSym = FORBIDDEN_TITLE_SYMBOLS.filter(s => titleVal.includes(s));
+            if (badTSym.length) {
+                tAlerts.push({ lv: 'red', text: dict.msg_title_sym + badTSym.join(' ') });
+                red.push({ field: dict.field_title, term: badTSym.join(' '), reason: dict.msg_title_sym + badTSym.join(' '), sug: dict.sug_del_sym });
+            }
+
+            const tWords = extractWords(titleVal);
+            const tFreq = {}; tWords.forEach(w => tFreq[w] = (tFreq[w] || 0) + 1);
+            const dupT = Object.entries(tFreq).filter(([,c]) => c > 2).map(([w,c]) => `${w}(×${c})`);
+            if (dupT.length) {
+                tAlerts.push({ lv: 'yellow', text: dict.msg_title_dup + dupT.join(', ') });
+                yellow.push({ field: dict.field_title, term: dupT.join(', '), reason: dict.msg_title_dup + dupT.join(', '), sug: dict.sug_title_dup });
+            }
+
+            const tCaps = findShoutingAllCaps(titleVal);
+            if (tCaps.length) {
+                tAlerts.push({ lv: 'yellow', text: dict.msg_title_caps + tCaps.join(', ') });
+                yellow.push({ field: dict.field_title, term: tCaps.join(', '), reason: dict.msg_title_caps + tCaps.join(', '), sug: '' });
+            }
+            renderAlerts(el.titleAlerts, tAlerts);
+
+            // --- 2. Item Highlights ---
+            const hLen = hlVal.length;
+            el.hlCounter.textContent = `${hLen} / 125`;
+            el.hlProgress.style.width = `${Math.min((hLen / 125) * 100, 100)}%`;
+            const is100476 = tLen > 75 && hlVal.trim().length > 0;
+            el.err100476.textContent = dict.err_100476;
+            el.err100476.classList.toggle('hidden', !is100476);
+
+            const hAlerts = [];
+            if (hLen === 0) {
+                el.hlCounter.className = 'counter-badge tabular-nums';
+                el.hlProgress.className = 'progress-fill fill-amber';
+            } else if (hLen > 125) {
+                el.hlCounter.className = 'counter-badge counter-err tabular-nums';
+                el.hlProgress.className = 'progress-fill fill-rose';
+                const msg = dict.msg_hl_over(hLen - 125);
+                hAlerts.push({ lv: 'red', text: msg });
+                red.push({ field: dict.field_highlights, term: `${hLen}/125`, reason: msg, sug: dict.sug_hl_over });
+            } else {
+                el.hlCounter.className = 'counter-badge counter-ok tabular-nums';
+                el.hlProgress.className = 'progress-fill fill-emerald';
+            }
+
+            if (hlVal.trim()) {
+                const periods = (hlVal.match(/\.\s+[A-Z]/g) || []).length + (/\.$/.test(hlVal.trim()) ? 1 : 0);
+                if (periods >= 2 || (!/[,;|]/.test(hlVal) && hLen > 45)) {
+                    hAlerts.push({ lv: 'yellow', text: dict.msg_hl_fmt });
+                    yellow.push({ field: dict.field_highlights, term: 'Format', reason: dict.msg_hl_fmt, sug: '' });
+                }
+                const tSet = new Set(tWords);
+                const hDup = [...new Set(extractWords(hlVal).filter(w => tSet.has(w)))];
+                if (hDup.length) {
+                    hAlerts.push({ lv: 'yellow', text: dict.msg_hl_dup + hDup.join(', ') });
+                    yellow.push({ field: dict.field_highlights, term: hDup.join(', '), reason: dict.msg_hl_dup + hDup.join(', '), sug: dict.sug_hl_dup });
+                }
+            }
+            renderAlerts(el.hlAlerts, hAlerts);
+
+            // --- 3. Bullet Points ---
+            let totalBulletBytes = 0;
+            bulletVals.forEach((txt, i) => {
+                const len = txt.length;
+                totalBulletBytes += getUtf8Bytes(txt);
+                const badge = el.bulletBadges[i];
+                const box = el.bullets[i];
+                const tags = [];
+
+                box.classList.remove('border-warn', 'border-err');
+                if (len === 0) {
+                    badge.textContent = '0';
+                    badge.className = 'counter-badge tabular-nums';
+                } else if (len > 500) {
+                    badge.textContent = `${len} (+${len - 500})`;
+                    badge.className = 'counter-badge counter-err tabular-nums';
+                    box.classList.add('border-err');
+                    const msg = dict.msg_bullet_500(len - 500);
+                    tags.push({ cls: 'tag-red', text: msg });
+                    red.push({ field: `Bullet #${i+1}`, term: `${len}/500`, reason: msg, sug: '' });
+                } else if (len > 255) {
+                    badge.textContent = `${len}`;
+                    badge.className = 'counter-badge counter-warn tabular-nums';
+                    box.classList.add('border-warn');
+                    tags.push({ cls: 'tag-yellow', text: dict.msg_bullet_255 });
+                    yellow.push({ field: `Bullet #${i+1}`, term: `${len}`, reason: dict.msg_bullet_255, sug: '' });
+                } else if (len < 10) {
+                    badge.textContent = `${len}`;
+                    badge.className = 'counter-badge counter-warn tabular-nums';
+                    box.classList.add('border-warn');
+                    tags.push({ cls: 'tag-yellow', text: dict.msg_bullet_short });
+                } else {
+                    badge.textContent = `${len}`;
+                    badge.className = 'counter-badge counter-ok tabular-nums';
+                }
+
+                if (hasEmoji(txt)) {
+                    tags.push({ cls: 'tag-red', text: dict.msg_bullet_emoji });
+                    yellow.push({ field: `Bullet #${i+1}`, term: 'Emoji', reason: dict.msg_bullet_emoji, sug: '' });
+                }
+                const bSyms = FORBIDDEN_BULLET_SYMBOLS.filter(s => txt.includes(s));
+                if (bSyms.length) {
+                    tags.push({ cls: 'tag-yellow', text: dict.msg_bullet_sym + bSyms.join(' ') });
+                    yellow.push({ field: `Bullet #${i+1}`, term: bSyms.join(' '), reason: dict.msg_bullet_sym + bSyms.join(' '), sug: '' });
+                }
+                if (txt.trim() && /[.!,;。！？，；]$/.test(txt.trim())) {
+                    tags.push({ cls: 'tag-slate', text: 'Trailing Punctuation' });
+                }
+
+                el.bulletTags[i].innerHTML = tags.map(tg => `<span class="tag-chip ${tg.cls}">${escapeHtml(tg.text)}</span>`).join('');
+            });
+
+            el.bulletsBytesCounter.textContent = `${totalBulletBytes.toLocaleString()} / 1,000 B`;
+            el.bulletsBytesProgress.style.width = `${Math.min((totalBulletBytes / 1000) * 100, 100)}%`;
+            if (totalBulletBytes > 1000) {
+                el.bulletsBytesCounter.className = 'counter-badge counter-warn tabular-nums';
+                el.bulletsBytesProgress.className = 'progress-fill fill-amber';
+                el.bulletsBytesWarn.textContent = dict.msg_bullet_bytes;
+                el.bulletsBytesWarn.classList.remove('hidden');
+            } else {
+                el.bulletsBytesCounter.className = 'counter-badge tabular-nums';
+                el.bulletsBytesProgress.className = 'progress-fill fill-teal';
+                el.bulletsBytesWarn.classList.add('hidden');
+            }
+
+            // --- 4. Product Description ---
+            const dLen = descVal.length;
+            el.descCounter.textContent = `${dLen.toLocaleString()} / 2,000`;
+            el.descProgress.style.width = `${Math.min((dLen / 2000) * 100, 100)}%`;
+            const dAlerts = [];
+            if (dLen > 2000) {
+                el.descCounter.className = 'counter-badge counter-err tabular-nums';
+                el.descProgress.className = 'progress-fill fill-rose';
+                const msg = dict.msg_desc_over(dLen - 2000);
+                dAlerts.push({ lv: 'red', text: msg });
+                red.push({ field: dict.field_desc, term: `${dLen}/2000`, reason: msg, sug: '' });
+            } else {
+                el.descCounter.className = 'counter-badge tabular-nums';
+                el.descProgress.className = 'progress-fill fill-violet';
+            }
+            const htmlHits = descVal.match(/<\/?[a-z][^>]*>/gi);
+            if (htmlHits && htmlHits.length) {
+                el.btnStripHtml.classList.remove('hidden');
+                const msg = dict.msg_desc_html(htmlHits.length);
+                dAlerts.push({ lv: 'yellow', text: msg });
+                yellow.push({ field: dict.field_desc, term: htmlHits[0], reason: msg, sug: '' });
+            } else {
+                el.btnStripHtml.classList.add('hidden');
+            }
+            renderAlerts(el.descAlerts, dAlerts);
+
+            // --- 5. Backend Search Terms ---
+            const bkBytes = getUtf8Bytes(backendVal);
+            const bkBreak = getUtf8Breakdown(backendVal);
+            el.utf8Break1.textContent = `1B ASCII: ${bkBreak.b1}`;
+            el.utf8Break2.textContent = `2B Accents: ${bkBreak.b2}`;
+            el.utf8Break3.textContent = `3B+ CJK/Emoji: ${bkBreak.b3}`;
+
+            el.backendCounter.textContent = `${bkBytes} / ${backendLimit} B`;
+            el.backendProgress.style.width = `${Math.min((bkBytes / backendLimit) * 100, 100)}%`;
+            const bkAlerts = [];
+            if (bkBytes > backendLimit) {
+                el.backendCounter.className = 'counter-badge counter-err tabular-nums';
+                el.backendProgress.className = 'progress-fill fill-rose';
+                const msg = dict.msg_backend_over(bkBytes, backendLimit);
+                bkAlerts.push({ lv: 'red', text: msg });
+                red.push({ field: dict.field_backend, term: `${bkBytes}/${backendLimit} B`, reason: msg, sug: '' });
+            } else {
+                el.backendCounter.className = 'counter-badge tabular-nums';
+                el.backendProgress.className = 'progress-fill fill-sky';
+            }
+            if (backendVal.trim()) {
+                if (/[,;，；.!?]/.test(backendVal)) bkAlerts.push({ lv: 'yellow', text: dict.msg_backend_punc });
+                const frontSet = new Set([...extractWords(titleVal), ...extractWords(hlVal), ...extractWords(bulletVals.join(' '))].map(singular));
+                const dupFront = [...new Set(extractWords(backendVal).filter(w => frontSet.has(singular(w))))];
+                if (dupFront.length) bkAlerts.push({ lv: 'yellow', text: dict.msg_backend_dup(dupFront.length, dupFront.slice(0,4).join(', ')) });
+            }
+            renderAlerts(el.backendAlerts, bkAlerts);
+
+            // --- Calibrated Violation & Context Scan across all fields ---
+            const fields = [
+                { name: dict.field_title, text: titleVal },
+                { name: dict.field_highlights, text: hlVal },
+                ...bulletVals.map((v, i) => ({ name: `Bullet #${i+1}`, text: v })),
+                { name: dict.field_desc, text: descVal },
+                { name: dict.field_backend, text: backendVal }
+            ];
+
+            fields.forEach(f => {
+                if (!f.text || !f.text.trim()) return;
+
+                // A. Standard 9 Red-Risk Categories
+                RULE_GROUPS.forEach(g => {
+                    const rDict = dict.rules[g.id];
+                    if (g.terms) {
+                        g.terms.forEach(term => {
+                            const esc = escapeRegex(term);
+                            const sb = /^[a-zA-Z0-9]/.test(term) ? '\\b' : '';
+                            const eb = /[a-zA-Z0-9]$/.test(term) ? '\\b' : '';
+                            const m = f.text.match(new RegExp(`${sb}${esc}${eb}`, 'i'));
+                            if (m) {
+                                incHit(g.id);
+                                red.push({ field: f.name, cat: rDict.name, term: m[0], reason: rDict.reason, sug: rDict.sug });
+                            }
+                        });
+                    }
+                    if (g.regexes) {
+                        g.regexes.forEach(rx => {
+                            const ms = f.text.match(rx);
+                            if (ms) [...new Set(ms)].forEach(hit => {
+                                incHit(g.id);
+                                red.push({ field: f.name, cat: rDict.name, term: hit, reason: rDict.reason, sug: rDict.sug });
+                            });
+                        });
+                    }
+                });
+
+                // B. Calibrated 'bamboo' -> YELLOW context reminder (not red)
+                if (/\bbamboo\b/i.test(f.text)) {
+                    yellow.push({
+                        field: f.name,
+                        cat: dict.ctx_bamboo_name,
+                        term: 'bamboo',
+                        reason: dict.ctx_bamboo_reason,
+                        sug: dict.ctx_bamboo_sug
+                    });
+                }
+
+                // C. Context-aware 'mold' detection
+                const redMoldHits = f.text.match(MOLD_RED_RX);
+                if (redMoldHits) {
+                    [...new Set(redMoldHits)].forEach(hit => {
+                        incHit('epa');
+                        red.push({
+                            field: f.name,
+                            cat: dict.rules.epa.name,
+                            term: hit,
+                            reason: dict.rules.epa.reason,
+                            sug: dict.rules.epa.sug
+                        });
+                    });
+                }
+                // Strip whitelisted mold-making phrases and already-flagged red phrases, then check standalone 'mold'
+                const strippedForMold = f.text.replace(MOLD_WHITELIST_RX, ' ').replace(MOLD_RED_RX, ' ');
+                if (/\bmolds?\b/i.test(strippedForMold)) {
+                    yellow.push({
+                        field: f.name,
+                        cat: dict.ctx_mold_name,
+                        term: 'mold',
+                        reason: dict.ctx_mold_reason,
+                        sug: dict.ctx_mold_sug
+                    });
+                }
+            });
+
+            // Custom Blacklist Scan
+            const customList = getBlacklist();
+            el.navBlacklistBadge.textContent = customList.length;
+            el.navBlacklistBadge.classList.toggle('hidden', customList.length === 0);
+            customList.forEach(term => {
+                const esc = escapeRegex(term);
+                const sb = /^[a-zA-Z0-9]/.test(term) ? '\\b' : '';
+                const eb = /[a-zA-Z0-9]$/.test(term) ? '\\b' : '';
+                const re = new RegExp(`${sb}${esc}${eb}`, 'i');
+                fields.forEach(f => {
+                    if (f.text && re.test(f.text)) {
+                        red.push({ field: f.name, cat: dict.rules.custom.name, term, reason: dict.rules.custom.reason, sug: dict.rules.custom.sug, isCustom: true });
+                    }
+                });
+            });
+
+            // --- Update Status Banner ---
+            el.pillRed.textContent = dict.pill_red(red.length);
+            el.pillYel.textContent = dict.pill_yel(yellow.length);
+            el.pillFld.textContent = dict.pill_fld(filled);
+
+            el.statusBanner.classList.remove('status-idle', 'status-red', 'status-yellow', 'status-green');
+            if (filled === 0) {
+                el.statusBanner.classList.add('status-idle');
+                el.statusIcon.textContent = '🛡️';
+                el.statusHead.textContent = dict.status_idle_h;
+                el.statusSub.textContent = dict.status_idle_s;
+            } else if (red.length > 0) {
+                el.statusBanner.classList.add('status-red');
+                el.statusIcon.textContent = '🚨';
+                el.statusHead.textContent = dict.status_red_h;
+                el.statusSub.textContent = dict.status_red_s;
+            } else if (yellow.length > 0) {
+                el.statusBanner.classList.add('status-yellow');
+                el.statusIcon.textContent = '⚠️';
+                el.statusHead.textContent = dict.status_yel_h;
+                el.statusSub.textContent = dict.status_yel_s;
+            } else {
+                el.statusBanner.classList.add('status-green');
+                el.statusIcon.textContent = '✅';
+                el.statusHead.textContent = dict.status_grn_h;
+                el.statusSub.textContent = dict.status_grn_s;
+            }
+
+            renderDiagnostics(red, yellow, filled);
+            renderSuspectedBrands(fields.map(f => f.text).join('\n'));
+
+            if (yellow.length > 0) incHit('format_length');
+            recordLocalStats(hits);
+        }
+
+        function renderAlerts(container, list) {
+            if (!list.length) { container.innerHTML = ''; return; }
+            container.innerHTML = list.map(a => `<p class="alert-line ${a.lv === 'red' ? 'alert-red' : 'alert-yellow'}">• ${escapeHtml(a.text)}</p>`).join('');
+        }
+
+        function renderDiagnostics(red, yellow, filled) {
+            const dict = t();
+            el.diagRed.textContent = red.length;
+            el.diagYellow.textContent = yellow.length;
+
+            if (filled === 0) {
+                el.diagList.innerHTML = `
+                    <div class="diag-empty">
+                        <div style="font-size:28px;margin-bottom:8px;">✨</div>
+                        <p style="font-size:14px;font-weight:800;color:#334155;">${escapeHtml(dict.diag_empty_t)}</p>
+                        <p style="font-size:12px;color:#64748B;margin-top:4px;">${escapeHtml(dict.diag_empty_d)}</p>
+                    </div>`;
+                return;
+            }
+
+            if (red.length === 0 && yellow.length === 0) {
+                el.diagList.innerHTML = `
+                    <div class="diag-pass">
+                        <div style="font-size:28px;margin-bottom:8px;">🎉</div>
+                        <p style="font-size:14px;font-weight:800;color:#065F46;">${escapeHtml(dict.diag_pass_t)}</p>
+                        <p style="font-size:12px;color:#047857;margin-top:4px;">${escapeHtml(dict.diag_pass_d)}</p>
+                    </div>`;
+                return;
+            }
+
+            let html = '';
+            red.forEach(item => {
+                html += `
+                    <div class="issue-item ${item.isCustom ? 'issue-custom' : 'issue-red'}">
+                        <div class="issue-top">
+                            <span class="issue-field truncate">${escapeHtml(item.field)}${item.cat ? ' · ' + escapeHtml(item.cat) : ''}</span>
+                            <span class="issue-term">${escapeHtml(item.term)}</span>
+                        </div>
+                        <p class="issue-reason">${escapeHtml(item.reason)}</p>
+                        ${item.sug ? `<span class="issue-sug">💡 ${escapeHtml(dict.sug_prefix)}${escapeHtml(item.sug)}</span>` : ''}
+                    </div>`;
+            });
+
+            yellow.forEach(item => {
+                html += `
+                    <div class="issue-item issue-yellow">
+                        <div class="issue-top">
+                            <span class="issue-field truncate">${escapeHtml(item.field)}${item.cat ? ' · ' + escapeHtml(item.cat) : ''}</span>
+                            <span class="issue-term">${escapeHtml(item.term)}</span>
+                        </div>
+                        <p class="issue-reason">${escapeHtml(item.reason)}</p>
+                        ${item.sug ? `<span class="issue-sug">💡 ${escapeHtml(dict.sug_prefix)}${escapeHtml(item.sug)}</span>` : ''}
+                    </div>`;
+            });
+
+            el.diagList.innerHTML = html;
+        }
+
+        function renderSuspectedBrands(allText) {
+            const set = new Set();
+            const rx = /(?:[a-z0-9,;-]\s+)([A-Z][a-zA-Z0-9-]{2,})/g;
+            let m;
+            while ((m = rx.exec(allText)) !== null) {
+                const w = m[1];
+                if (!STOP_WORDS.has(w.toLowerCase()) && !ALL_CAPS_WHITELIST.has(w) && !/\d/.test(w)) set.add(w);
+                if (set.size >= 12) break;
+            }
+            if (set.size === 0) { el.brandsCard.classList.add('hidden'); return; }
+            el.brandsCard.classList.remove('hidden');
+            el.brandsChips.innerHTML = [...set].map(w => `<button type="button" data-brand="${escapeHtml(w)}" class="brand-chip">${escapeHtml(w)}</button>`).join('');
+        }
+
+        // ==========================================
+        // 7. ACTIONS, GITHUB ISSUE GENERATOR & LOCAL STATS
+        // ==========================================
+        function openModal(id) { $(id).classList.remove('hidden'); }
+        function closeModal(id) { $(id).classList.add('hidden'); }
+
+        function loadDemo() {
+            // Demonstrates real violations + calibrated non-false-positives (LED, USB, SM-S918U, silicone mold, bamboo)
+            el.title.value = 'LED USB Rechargeable Kitchen Lamp SM-S918U, BEST Silicone Mold & Bamboo Board!';
+            el.hl.value = 'Food-grade silicone mold, natural bamboo base, IP65 waterproof, USB-C fast charging';
+            el.bullets[0].value = 'Silicone Mold & Bamboo Tray: Safe for baking and kitchen prep, BPA-free and easy to clean';
+            el.bullets[1].value = 'ANTIBACTERIAL & MOLD-RESISTANT: Kills bacteria & mildew™. Email support@mybrand.com 🔥.';
+            el.bullets[2].value = 'Check our other item B09XYZ1234. Free shipping available on Black Friday.';
+            el.bullets[3].value = 'Unlike other sellers selling cheap imitations, leave us a 5-star review for a free gift card!';
+            el.bullets[4].value = 'Includes Teflon nonstick liner and standalone mold guide for versatile home DIY projects.';
+            el.desc.value = '<p>Upgrade your kitchen with our <b>non-toxic</b> bamboo board and silicone mold.</p>';
+            el.backend.value = 'kitchen lamp, led light, usb rechargeable, silicone mold, baking tray, cutting board, countertop organizer, cooking tool';
+            el.backendSavedMsg.textContent = '';
+            runAnalysis();
+            showToast(t().toast_demo);
+        }
+
+        function clearAll() {
+            el.title.value = ''; el.hl.value = ''; el.bullets.forEach(b => b.value = '');
+            el.desc.value = ''; el.backend.value = ''; el.backendSavedMsg.textContent = '';
+            el.bulletOverflowNotice.classList.add('hidden');
+            runAnalysis();
+            showToast(t().toast_cleared);
+        }
+
+        function cleanBullets() {
+            el.bullets.forEach(b => {
+                b.value = b.value
+                    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+                    .replace(/[™®©€£¥~]/g, '')
+                    .replace(/\s+/g, ' ').trim()
+                    .replace(/[.!,;。！？，；]+$/, '').trim();
+            });
+            runAnalysis();
+            showToast(t().toast_cleaned_fmt);
+        }
+
+        function cleanBackend() {
+            const raw = el.backend.value;
+            if (!raw.trim()) return showToast(t().toast_empty, true);
+            const before = getUtf8Bytes(raw);
+            const frontStems = new Set(extractWords([el.title.value, el.hl.value, ...el.bullets.map(b => b.value)].join(' ')).map(singular));
+            const tokens = raw.toLowerCase().replace(/[,.;:!?/\\|()\[\]{}"'`~@#$%^&*+=<>，。；：！？、（）【】《》“”‘’]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+            const seen = new Set();
+            const out = [];
+            tokens.forEach(w => {
+                if (STOP_WORDS.has(w)) return;
+                const st = singular(w);
+                if (frontStems.has(st) || seen.has(st)) return;
+                seen.add(st); out.push(w);
+            });
+            const res = out.join(' ');
+            const saved = Math.max(0, before - getUtf8Bytes(res));
+            el.backend.value = res;
+            el.backendSavedMsg.textContent = t().msg_saved_bytes(saved);
+            runAnalysis();
+            showToast(t().msg_saved_bytes(saved));
+        }
+
+        function buildFeedbackText() {
+            const type = el.fbType.value;
+            const term = el.fbTerm.value.trim();
+            const site = el.fbSite.value;
+            const notes = el.fbNotes.value.trim();
+            return {
+                title: `[${site}] ${type}: ${term}`,
+                body: `### 反馈类型 / Category\n${type}\n\n### 站点 / Marketplace\n${site}\n\n### 关键词或主题 / Term or Subject\n${term}\n\n### 补充说明 / Notes\n${notes || 'N/A'}\n`
+            };
+        }
+
+        function submitGitHubIssue(e) {
+            e.preventDefault();
+            if (!el.fbTerm.value.trim()) return;
+            const fb = buildFeedbackText();
+            const url = `https://github.com/${CONFIG.GITHUB_REPO}/issues/new?title=${encodeURIComponent(fb.title)}&body=${encodeURIComponent(fb.body)}&labels=word-report`;
+            showToast(t().toast_gh_open);
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        // Local-Only Stats
+        function getStats() { try { return JSON.parse(localStorage.getItem(STORAGE_STATS) || '{}'); } catch (e) { return {}; } }
+        function recordLocalStats(curr) {
+            const stored = getStats();
+            let changed = false;
+            Object.keys(curr).forEach(k => {
+                const prev = lastStatsSnapshot[k] || 0;
+                if (curr[k] > prev) {
+                    stored[k] = (stored[k] || 0) + (curr[k] - prev);
+                    changed = true;
+                }
+            });
+            lastStatsSnapshot = { ...curr };
+            if (changed) {
+                try { localStorage.setItem(STORAGE_STATS, JSON.stringify(stored)); } catch (e) {}
+            }
+        }
+
+        function renderStatsModal() {
+            const counts = getStats();
+            const labels = t().stat_labels;
+            const rows = Object.keys(labels).map((k, idx) => ({
+                label: labels[k], val: counts[k] || 0, color: STAT_BAR_COLORS[idx % STAT_BAR_COLORS.length]
+            })).sort((a,b) => b.val - a.val);
+            const max = Math.max(1, ...rows.map(r => r.val));
+            el.statsBars.innerHTML = rows.map(r => `
+                <div class="stat-row">
+                    <div class="stat-row-top">
+                        <span style="font-weight:600;color:#334155;">${escapeHtml(r.label)}</span>
+                        <span class="tabular-nums" style="font-weight:800;color:${r.val ? '#0F172A' : '#94A3B8'};">${r.val}</span>
+                    </div>
+                    <div class="stat-track">
+                        <div class="stat-fill" style="width:${Math.round((r.val/max)*100)}%;background:${r.val ? r.color : '#E2E8F0'};"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 8. INIT & EVENT BINDINGS
+        // ==========================================
+        function init() {
+            try {
+                const bl = localStorage.getItem(STORAGE_BLACKLIST);
+                if (bl) el.inputCustomBlacklist.value = bl;
+                const mk = localStorage.getItem(STORAGE_MARKET);
+                if (mk && MARKETPLACES.some(m => m.id === mk)) currentMarketId = mk;
+            } catch (e) {}
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+            });
+
+            el.marketSelect.addEventListener('change', (e) => {
+                currentMarketId = e.target.value;
+                try { localStorage.setItem(STORAGE_MARKET, currentMarketId); } catch (err) {}
+                el.fbSite.value = currentMarketId;
+                renderMarketplaceOptions();
+                runAnalysis();
+            });
+
+            el.jpFashionToggle.addEventListener('change', () => {
+                renderMarketplaceOptions();
+                runAnalysis();
+            });
+
+            [el.title, el.hl, ...el.bullets, el.desc, el.backend].forEach(inp => inp.addEventListener('input', runAnalysis));
+
+            el.bullets[0].addEventListener('paste', (e) => {
+                const txt = (e.clipboardData || window.clipboardData).getData('text');
+                if (txt && (txt.includes('\t') || /\r?\n/.test(txt))) {
+                    if (handleSmartSplit(txt)) e.preventDefault();
+                }
+            });
+
+            $('btnLoadDemo').addEventListener('click', loadDemo);
+            $('btnClearAll').addEventListener('click', clearAll);
+            $('btnCleanBullets').addEventListener('click', cleanBullets);
+            $('btnCleanBackend').addEventListener('click', cleanBackend);
+            el.btnStripHtml.addEventListener('click', () => {
+                el.desc.value = el.desc.value.replace(/<br\s*\/?>/gi,'\n').replace(/<\/p>/gi,'\n').replace(/<\/?[a-z][^>]*>/gi,'').replace(/\n{3,}/g,'\n\n').trim();
+                runAnalysis(); showToast(t().toast_stripped_html);
+            });
+
+            document.querySelectorAll('.copy-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = $(btn.dataset.copyTarget);
+                    if (!target || !target.value.trim()) return showToast(t().toast_empty, true);
+                    copyText(target.value); showToast(t().toast_copied);
+                });
+            });
+            $('btnCopyBulletsLines').addEventListener('click', () => {
+                const txt = el.bullets.map(b => b.value.trim()).filter(Boolean).join('\n');
+                if (!txt) return showToast(t().toast_empty, true);
+                copyText(txt); showToast(t().toast_copied);
+            });
+            $('btnCopyBulletsExcel').addEventListener('click', () => {
+                const txt = el.bullets.map(b => b.value.replace(/[\r\n\t]+/g,' ').trim()).join('\t');
+                if (!txt.trim()) return showToast(t().toast_empty, true);
+                copyText(txt); showToast(t().toast_copied);
+            });
+
+            $('btnOpenToolsModal').addEventListener('click', () => openModal('toolsModal'));
+            $('btnOpenToolsFromChips').addEventListener('click', () => openModal('toolsModal'));
+            $('btnOpenStatsModal').addEventListener('click', () => { renderStatsModal(); openModal('statsModal'); });
+            $('btnOpenReportModal').addEventListener('click', () => { el.fbSite.value = currentMarketId; openModal('reportModal'); });
+            $('btnFooterReport').addEventListener('click', () => { el.fbSite.value = currentMarketId; openModal('reportModal'); });
+            $('btnReportFromTm').addEventListener('click', () => {
+                el.fbTerm.value = el.inputTmQuery.value.trim();
+                el.fbSite.value = currentMarketId;
+                closeModal('toolsModal');
+                openModal('reportModal');
+            });
+
+            document.querySelectorAll('[data-close-modal]').forEach(btn => {
+                btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+            });
+            ['toolsModal','reportModal','statsModal'].forEach(id => {
+                $(id).addEventListener('click', (e) => { if (e.target.id === id) closeModal(id); });
+            });
+
+            el.brandsChips.addEventListener('click', (e) => {
+                const chip = e.target.closest('.brand-chip');
+                if (!chip) return;
+                el.inputTmQuery.value = chip.dataset.brand;
+                openModal('toolsModal');
+            });
+
+            el.tmButtonsGrid.addEventListener('click', (e) => {
+                const btn = e.target.closest('.tm-btn');
+                if (!btn) return;
+                const q = el.inputTmQuery.value.trim();
+                if (q) { copyText(q); showToast(t().toast_tm_copy(q, btn.dataset.tmName)); }
+                else showToast(t().toast_tm_open(btn.dataset.tmName));
+                window.open(btn.dataset.tmUrl, '_blank', 'noopener,noreferrer');
+            });
+
+            el.inputCustomBlacklist.addEventListener('input', () => {
+                try { localStorage.setItem(STORAGE_BLACKLIST, el.inputCustomBlacklist.value); } catch (e) {}
+                runAnalysis();
+            });
+            $('btnClearBlacklist').addEventListener('click', () => {
+                el.inputCustomBlacklist.value = '';
+                try { localStorage.removeItem(STORAGE_BLACKLIST); } catch (e) {}
+                runAnalysis();
+            });
+
+            $('reportForm').addEventListener('submit', submitGitHubIssue);
+            $('btnCopyFeedback').addEventListener('click', () => {
+                if (!el.fbTerm.value.trim()) return showToast(t().toast_empty, true);
+                const fb = buildFeedbackText();
+                copyText(`${fb.title}\n\n${fb.body}`);
+                showToast(t().toast_copied);
+            });
+
+            $('btnResetStats').addEventListener('click', () => {
+                try { localStorage.removeItem(STORAGE_STATS); } catch (e) {}
+                lastStatsSnapshot = {}; renderStatsModal(); showToast(t().toast_stats_reset);
+            });
+
+            setLanguage(detectInitialLang());
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
