@@ -1,54 +1,49 @@
-# Listing Guard 2026 — 亚马逊 Listing 合规自检工作台
+# 🛡️ Listing Guard 2026 — Amazon Listing 合规与全字段自检工作台
 
-一个给亚马逊运营用的免费开源小工具：把标题、商品亮点、五点描述、商品描述和后台搜索词粘贴进去，实时检查是否符合亚马逊的 Listing 规则，提交前先自查一遍，少踩坑。
+![License](https://img.shields.io/badge/License-MIT-blue.svg)
+![Pure Frontend](https://img.shields.io/badge/100%25_Offline-Privacy_Safe-brightgreen)
+![Languages](https://img.shields.io/badge/Languages-简_%7C_繁_%7C_EN_%7C_日-orange)
+![Marketplaces](https://img.shields.io/badge/Amazon_Sites-10_Countries-blueviolet)
 
-**在线使用：** https://geminifeverhere.github.io/amazon-listing-guard/
+专为亚马逊卖家打造的 **2026 新规 Listing 全字段实时合规自检工具**。纯前端单文件运行，无需注册安装，**所有检测均在本地浏览器完成，绝不上传任何店铺文案或关键词数据**。
 
-## 特点
-
-- **纯本地运行**：所有检查都在你的浏览器里完成，Listing 内容不上传到任何服务器。页面零外部依赖，下载 `index.html` 后断网也能用。
-- **10 个站点**：美国、加拿大、英国、德国、法国、意大利、西班牙、澳大利亚、日本、印度，后台搜索词按各站点的字节上限计算（日本站含时尚类目 249 字节开关，印度站 199 字节）。
-- **2026 新规**：标题 75 字符、商品亮点 125 字符、五点总字节、描述 2,000 字符，实时计数和超限提醒。
-- **违禁词分类检查**：EPA/抗菌、FDA/医疗、未认证环保宣称、促销保证、站外引流、跨 ASIN 引流、刷评、贬低同行、常见商标误用，并对 bamboo、mold、LED/USB 等易误报情况做了语境校准。
-- **运营顺手功能**：一键清洗后台搜索词（去标点、去重、剔除前台重复词）、五点整段粘贴或 Excel 横向复制自动拆分、清理 Emoji/符号、去除 HTML、Excel 横向复制。
-- **自定义黑名单**：把自己类目的敏感词加进去，自动保存，实时拦截。
-- **疑似品牌词 + 官方商标库入口**：自动提取疑似品牌词，一键跳到对应站点的官方商标查询网站。
-- **四种界面语言**：简体中文、繁体中文、英文、日文。
-
-## 使用方法
-
-1. 打开在线链接，或下载本仓库的 `index.html` 用浏览器打开。
-2. 选择站点，把 Listing 各字段粘贴进去。
-3. 看右侧诊断报告：红色是高危项，建议修改后再提交；黄色是语境/格式提醒，确认无误可忽略。
-4. 发现漏网的违禁词或有建议，点页面里的「上报漏网词 / 提建议」，会打开 GitHub Issues 预填页面。
-
-## 免责声明
-
-亚马逊的规则会随时间和类目变化，本工具的检查结果仅供参考，不能保证 Listing 一定通过审核。提交前请以卖家平台（Seller Central）的最新要求为准。商标是否侵权请以各国官方商标库的查询结果为准。
-
-## 参与贡献
-
-欢迎通过 [Issues](https://github.com/geminifeverhere/amazon-listing-guard/issues) 上报漏网词、误报和新规则，也欢迎提交 Pull Request。改代码后请运行 `node tests/run-tests.js` 确认检查通过。
-
-## 许可证
-
-[MIT](LICENSE)
+> A lightweight, 100% client-side Amazon Listing compliance & byte-limit checker built for the 2026 Amazon listing rules (75-char Title + 125-char Highlights). Zero server upload, privacy-first.
 
 ---
 
-# Listing Guard 2026 — Amazon Listing Compliance Checker
+## 🚀 在线体验 (Live Demo)
 
-A free, open-source tool for Amazon sellers and operators. Paste your title, item highlights, bullet points, product description, and backend search terms, and get a real-time compliance check before you submit.
+👉 **[点击这里直接打开工具](https://geminifeverhere.github.io/amazon-listing-guard/)**
 
-**Live demo:** https://geminifeverhere.github.io/amazon-listing-guard/
+*(小提示：也可以直接下载仓库中的 `index.html` 文件到电脑桌面，双击即可断网离线永久使用)*
 
-- 100% client-side: your listing copy never leaves your browser. Zero external dependencies; works offline from a single `index.html`.
-- 10 marketplaces (US, CA, UK, DE, FR, IT, ES, AU, JP, IN) with per-marketplace backend search-term byte limits.
-- 2026 rules: 75-character title, 125-character item highlights, bullet byte totals, 2,000-character description.
-- Violation categories: EPA/antimicrobial, FDA/medical claims, uncertified eco claims, promotions/guarantees, off-Amazon contact, cross-ASIN promotion, review manipulation, disparagement, and common trademark misuse — with context calibration to avoid false positives (e.g. bamboo, silicone mold, LED/USB).
-- One-click backend search-term cleaning, smart bullet splitting from paste/Excel, custom blacklist, suspected-brand extraction with official trademark database links.
-- UI in Simplified Chinese, Traditional Chinese, English, and Japanese.
+---
 
-Amazon's rules change over time and vary by category. Results are for reference only; always verify against the latest Seller Central requirements before submitting.
+## ✨ 核心功能 (Features)
 
-Licensed under [MIT](LICENSE).
+* **📋 2026 五大字段完整合规体检**：
+  * **商品标题 (Item Name)**：75 字符硬红线监控、重复词 (>2 次) 拦截、联动检测 `Error 100476` 风险。
+  * **商品亮点 (Item Highlights)**：125 字符上限、逗号短语格式提醒及标题重复词去重。
+  * **五点描述 (Bullet Points)**：255 字符最佳阅读线 / 500 字符上限预警、前 1,000 字节核心索引窗口进度条。
+  * **商品描述 (Product Description)**：2,000 字符上限与违规 HTML 标签扫描。
+  * **后台关键词 (Generic Keywords)**：按 UTF-8 真实字节精确计算，支持一键清洗标点与**跨字段智能去重**（自动剔除前台已出现的词）。
+* **⚡ 五点一键粘贴自动拆分**：直接从 Word / Excel / 亚马逊前台复制整段五点粘贴进第 1 个框，自动识别换行与制表符拆分到 5 个独立框，并支持按文本或 Excel 格式反向一键复制。
+* **🚨 9 大类违规词与红线语句扫描**：实时拦截 EPA 抗菌/农药词、FDA 医疗词、环保绝对化宣称、联系方式/邮箱/URL、跨 ASIN 交叉引流、诱导好评、贬低竞品以及 Emoji / 禁用符号，并给出合规替代词建议。
+* **🌍 10 大站点 + 4 种界面语言**：支持 US / CA / UK / DE / FR / IT / ES / AU / JP（含日本站 499B 及服装类目 249B 切换）/ IN；界面支持 **简体中文 / 繁體中文 / English / 日本語** 一键切换。
+* **🔍 专属黑名单 + 官方商标库快捷核查**：支持自定义保存类目竞品词库，一键直达美/澳/日/欧/WIPO 官方商标局查标。
+
+---
+
+## 📢 反馈与共建 (Feedback & Contributing)
+
+亚马逊违禁词与品牌词库持续动态变化，如果你在使用中遇到**漏网的侵权品牌词、最新触发审核的敏感词**，或有新功能建议：
+1. 可直接点击工具右上角的 **「上报漏网词 / 反馈」** 提交；
+2. 或直接在本仓库的 **[Issues](https://github.com/geminifeverhere/amazon-listing-guard/issues)** 区留言。
+
+如果这个小工具帮到了你的日常运营，欢迎点个右上角的 **⭐ Star** 支持一下！
+
+---
+
+## 📄 开源协议 (License)
+
+本项目采用 [MIT License](LICENSE) 开源协议。工具检测结果仅供运营自查参考，具体合规要求请以亚马逊卖家平台最新官方政策为准。
