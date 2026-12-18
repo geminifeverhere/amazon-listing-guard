@@ -922,6 +922,10 @@
                                 <h2 class="card-title truncate" data-i18n="field_title">商品标题 (Item Name)</h2>
                             </div>
                             <div class="card-actions">
+                                <label class="jp-toggle">
+                                    <input id="mediaCategoryToggle" type="checkbox">
+                                    <span data-i18n="media_toggle">media 类目（图书/音乐/影视）</span>
+                                </label>
                                 <span id="titleCounter" class="counter-badge tabular-nums">0 / 75</span>
                                 <button type="button" data-copy-target="inputTitle" class="btn-mini copy-btn" data-i18n="btn_copy">复制</button>
                             </div>
@@ -1347,7 +1351,7 @@
         const I18N = {
             'zh-CN': {
                 nav_demo: '加载测试示例', nav_clear: '清空', nav_tools: '黑名单与查标', nav_stats: '本地自查记录', nav_report: '上报漏网词 / 提建议',
-                jp_fashion_toggle: '时尚类目 <250B', view_issues: '查看问题',
+                jp_fashion_toggle: '时尚类目 <250B', media_toggle: 'media 类目（图书/音乐/影视）', msg_title_media_over: 'media 类目不受 75 字符标题上限约束，此处仅作提示；请仍确认该类目本身的标题规范。', view_issues: '查看问题',
                 field_title: '商品标题 (Item Name)', field_highlights: '商品亮点 (Item Highlights)', field_bullets: '五点描述 (Bullet Points)',
                 field_desc: '商品描述 (Product Description)', field_backend: '后台搜索词 (Search Terms)',
                 btn_copy: '复制', btn_copy_all: '换行复制', btn_copy_excel: 'Excel横向',
@@ -1438,7 +1442,7 @@
             },
             'zh-TW': {
                 nav_demo: '載入測試範例', nav_clear: '清空', nav_tools: '黑名單與查標', nav_stats: '本地自查紀錄', nav_report: '回報漏網詞 / 提建議',
-                jp_fashion_toggle: '時尚類目 <250B', view_issues: '查看問題',
+                jp_fashion_toggle: '時尚類目 <250B', media_toggle: 'media 類目（圖書/音樂/影視）', msg_title_media_over: 'media 類目不受 75 字元標題上限約束，此處僅作提示；請仍確認該類目本身的標題規範。', view_issues: '查看問題',
                 field_title: '商品名稱 (Item Name)', field_highlights: '商品重點 (Item Highlights)', field_bullets: '商品要點 (Bullet Points)',
                 field_desc: '產品描述 (Product Description)', field_backend: '搜尋字詞 (Search Terms)',
                 btn_copy: '複製', btn_copy_all: '換行複製', btn_copy_excel: 'Excel橫向',
@@ -1529,7 +1533,7 @@
             },
             'en': {
                 nav_demo: 'Load Sample', nav_clear: 'Clear', nav_tools: 'Blacklist & TM', nav_stats: 'Local Stats', nav_report: 'Report / Suggest',
-                jp_fashion_toggle: 'Fashion <250B', view_issues: 'Issues',
+                jp_fashion_toggle: 'Fashion <250B', media_toggle: 'Media category (books/music/film)', msg_title_media_over: 'Media categories are exempt from the 75-char title limit; shown as a reminder only. Still check your category\'s own title rules.', view_issues: 'Issues',
                 field_title: 'Item Name (Title)', field_highlights: 'Item Highlights', field_bullets: 'Bullet Points',
                 field_desc: 'Product Description', field_backend: 'Backend Search Terms',
                 btn_copy: 'Copy', btn_copy_all: 'Copy Lines', btn_copy_excel: 'Excel Tab',
@@ -1620,7 +1624,7 @@
             },
             'ja': {
                 nav_demo: 'サンプル読込', nav_clear: 'クリア', nav_tools: 'NGワード・商標', nav_stats: 'ローカル履歴', nav_report: '未検出を報告',
-                jp_fashion_toggle: 'ファッション <250B', view_issues: '詳細へ',
+                jp_fashion_toggle: 'ファッション <250B', media_toggle: 'mediaカテゴリ（書籍/音楽/映像）', msg_title_media_over: 'mediaカテゴリは75文字の商品名上限の対象外です。ここでは参考表示のみです。カテゴリ自体のルールは別途ご確認ください。', view_issues: '詳細へ',
                 field_title: '商品名 (Item Name)', field_highlights: '商品の特徴 (Highlights)', field_bullets: '箇条書き (Bullet Points)',
                 field_desc: '商品説明 (Description)', field_backend: '検索キーワード (Search Terms)',
                 btn_copy: 'コピー', btn_copy_all: '一括コピー', btn_copy_excel: 'Excel横貼付',
@@ -1767,7 +1771,7 @@
             marketByteTipText: $('marketByteTipText'),
             statusBanner: $('statusBanner'), statusIcon: $('statusIconWrap'), statusHead: $('statusHeadline'), statusSub: $('statusSubline'),
             pillRed: $('pillHighRisk'), pillYel: $('pillWarnings'), pillFld: $('pillFilled'),
-            title: $('inputTitle'), titleCounter: $('titleCounter'), titleProgress: $('titleProgress'), titleAlerts: $('titleInlineAlerts'),
+            title: $('inputTitle'), mediaToggle: $('mediaCategoryToggle'), titleCounter: $('titleCounter'), titleProgress: $('titleProgress'), titleAlerts: $('titleInlineAlerts'),
             hl: $('inputHighlights'), hlCounter: $('highlightsCounter'), hlProgress: $('highlightsProgress'), hlAlerts: $('highlightsInlineAlerts'),
             err100476: $('error100476Banner'),
             bullets: [1,2,3,4,5].map(i => $(`bullet${i}`)),
@@ -1981,6 +1985,7 @@
             const filled = [titleVal.trim(), hlVal.trim(), bulletVals.some(b => b.trim()), descVal.trim(), backendVal.trim()].filter(Boolean).length;
 
             // --- 1. Item Name ---
+            const isMediaCategory = el.mediaToggle.checked;
             const tLen = titleVal.length;
             el.titleCounter.textContent = `${tLen} / 75`;
             el.titleProgress.style.width = `${Math.min((tLen / 75) * 100, 100)}%`;
@@ -1989,6 +1994,11 @@
             if (tLen === 0) {
                 el.titleCounter.className = 'counter-badge tabular-nums';
                 el.titleProgress.className = 'progress-fill fill-indigo';
+            } else if (tLen > 75 && isMediaCategory) {
+                el.titleCounter.className = 'counter-badge counter-warn tabular-nums';
+                el.titleProgress.className = 'progress-fill fill-amber';
+                tAlerts.push({ lv: 'yellow', text: dict.msg_title_media_over });
+                yellow.push({ field: dict.field_title, term: `${tLen}/75`, reason: dict.msg_title_media_over, sug: '' });
             } else if (tLen > 75) {
                 el.titleCounter.className = 'counter-badge counter-err tabular-nums';
                 el.titleProgress.className = 'progress-fill fill-rose';
@@ -2029,7 +2039,7 @@
             const hLen = hlVal.length;
             el.hlCounter.textContent = `${hLen} / 125`;
             el.hlProgress.style.width = `${Math.min((hLen / 125) * 100, 100)}%`;
-            const is100476 = tLen > 75 && hlVal.trim().length > 0;
+            const is100476 = !isMediaCategory && tLen > 75 && hlVal.trim().length > 0;
             el.err100476.textContent = dict.err_100476;
             el.err100476.classList.toggle('hidden', !is100476);
 
@@ -2530,6 +2540,8 @@
                 renderMarketplaceOptions();
                 runAnalysis();
             });
+
+            el.mediaToggle.addEventListener('change', runAnalysis);
 
             [el.title, el.hl, ...el.bullets, el.desc, el.backend].forEach(inp => inp.addEventListener('input', runAnalysis));
 
