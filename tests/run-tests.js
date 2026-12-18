@@ -43,4 +43,9 @@ for (const term of ['antibacterial', 'fda approved', 'best seller', 'teflon', 'v
 }
 check('caps whitelist has LED/USB', html.includes("'LED'") && html.includes("'USB'"));
 
+// 7. Media-category exception to the 75-char title limit.
+check('media toggle present', html.includes('id="mediaCategoryToggle"'));
+check('media i18n keys', (html.match(/msg_title_media_over:/g) || []).length === 4);
+check('media skips Error 100476 linkage', html.includes('!isMediaCategory && tLen > 75'));
+
 console.log(`\n${passed} checks passed`);
